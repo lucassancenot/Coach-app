@@ -46,6 +46,7 @@ export const DEFAULT_TEMPLATES: { name: string; items: TemplateItem[] }[] = [
 
 export const MAIN_LIFTS = [
   "Chest press",
+  "Développé couché haltères",
   "Développé couché",
   "Développé incliné",
   "Tractions lestées",

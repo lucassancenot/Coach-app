@@ -129,7 +129,7 @@ export function gymSession(id: GymId, phase: PhaseId, week: number, deload: bool
           title: "Haut A · Force",
           focus: "Force du haut du corps, équilibre poussée/tirage, gainage.",
           items: [
-            main("Développé couché", w),
+            main("Développé couché haltères", w, "load", "Charge = poids d'UN haltère. Commence par ton côté faible : le côté fort fait le même nombre de reps, pas plus. RIR jugé sur le côté faible."),
             main("Tractions lestées", w, "bodyweight", "Charge = lest ajouté. Amplitude complète."),
             acc("Développé militaire", 3, 6, 2),
             acc("Rowing", 3, 6, 2, "Rowing T-bar, pause 1 s contre la poitrine."),
@@ -206,7 +206,7 @@ export function gymSession(id: GymId, phase: PhaseId, week: number, deload: bool
     title: phase === "base" ? "Haut · Complet" : "Haut · Maintien",
     focus: "Maintenir la force du haut du corps avec un minimum de fatigue.",
     items: [
-      main("Développé couché", w),
+      main("Développé couché haltères", w, "load", "Charge = poids d'UN haltère. Commence par ton côté faible : le côté fort fait le même nombre de reps, pas plus. RIR jugé sur le côté faible."),
       main("Tractions lestées", w, "bodyweight", "Charge = lest ajouté."),
       acc("Développé militaire", 2, 6, 2),
       acc("Rowing haltère unilatéral", phase === "base" ? 3 : 2, 8, 2, "Par bras."),
@@ -231,6 +231,7 @@ export const MUSCLE: Record<string, string> = {
   Mollets: "Mollets",
   "Mollets assis": "Mollets",
   "Développé couché": "Pectoraux",
+  "Développé couché haltères": "Pectoraux",
   "Développé incliné": "Pectoraux",
   "Chest press": "Pectoraux",
   "Chest press unilatéral": "Pectoraux",

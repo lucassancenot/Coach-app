@@ -26,19 +26,39 @@ export function prescribe(rx: Rx, workouts: Workout[], unit: Unit, bodyWeightKg:
 
   const bw = rx.type === "bodyweight" ? bodyWeightKg : 0;
   const recent = all.filter((s) => s.date >= addDays(today, -56) && s.reps <= 12);
-  const pool = recent.length ? recent : all.filter((s) => s.reps <= 15);
+  let pool = recent.length ? recent : all.filter((s) => s.reps <= 15);
+  // Pas encore d'historique : on estime depuis un exercice proche (ex. un haltère ≈ 38 % de la barre).
+  let ratio = 1;
+  let estimated = false;
+  if (!pool.length && SUBSTITUTES[rx.exercise]) {
+    const [proxy, r] = SUBSTITUTES[rx.exercise];
+    pool = workouts.flatMap((w) => w.sets.filter((s) => s.exercise === proxy && s.reps <= 12).map((s) => ({ ...s, date: w.date })));
+    ratio = r;
+    estimated = pool.length > 0;
+  }
   if (!pool.length) {
     return { weight: rx.type === "bodyweight" ? 0 : null, reason: `${scheme} · première fois : choisis une charge qui laisse ${rx.rir} reps en réserve.`, last };
   }
-  const best = Math.max(...pool.map((s) => e1rm(s.weight + bw, s.reps, s.rir)));
+  const best = Math.max(...pool.map((s) => e1rm(s.weight + bw, s.reps, s.rir))) * ratio;
   const totalKg = best / (1 + (rx.reps + rx.rir) / 30);
   const loadKg = Math.max(0, totalKg - bw);
   const step = unit === "lb" ? 5 : 2.5;
   const display = unit === "lb" ? loadKg / LB_IN_KG : loadKg;
   const weight = Math.round(display / step) * step;
   const pct = Math.round((totalKg / best) * 100);
-  return { weight, reason: `${scheme} · ≈${pct} % de ton 1RM estimé`, last };
+  return {
+    weight,
+    reason: estimated
+      ? `${scheme} · première fois : estimé depuis ta barre (un haltère ≈ ${Math.round(ratio * 100)} % de la barre). Ajuste si besoin.`
+      : `${scheme} · ≈${pct} % de ton 1RM estimé`,
+    last,
+  };
 }
+
+/** Exercice proche servant d'estimation de départ, et rapport de charge. */
+const SUBSTITUTES: Record<string, [string, number]> = {
+  "Développé couché haltères": ["Développé couché", 0.38],
+};
 
 const LOWER_HEAVY = ["Hack squat", "Hip thrust", "Presse à cuisses"];
 
