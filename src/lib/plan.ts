@@ -284,7 +284,7 @@ function plyoShort(contacts: number): Session {
 }
 
 function prevention(): string {
-  return "Après la course : prévention 15 min (Nordic 2×4, Copenhague 2×6/côté, mollets 2×15).";
+  return "Après la course : prévention 15 min (pont ischio une jambe talon sur un banc 2×8/côté, Copenhague 2×6/côté, mollets 2×15).";
 }
 
 // ─── Phases ───────────────────────────────────────────────────────

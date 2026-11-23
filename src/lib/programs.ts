@@ -8,7 +8,7 @@
  *   par semaine suffit à conserver force et sprint pendant 12 semaines (Rønnestad et al. 2011).
  * - Pliométrie 2×/sem : améliore saut, sprint et changements de direction (Ramirez-Campillo 2020,
  *   Oliver 2024, méta-analyses).
- * - Prévention : Nordic (van der Horst 2015) et Copenhagen (Harøy 2019 : -41 % de problèmes à l'aine).
+ * - Prévention : curl ischio à accent excentrique (Nordic impossible dans la salle ; van der Horst 2015) et Copenhagen (Harøy 2019 : -41 % de problèmes à l'aine).
  * - Toujours ≥ 6 h entre une séance de jambes lourde et un travail d'endurance intense (Robineau 2016).
  */
 import type { Phase } from "./plan";
@@ -72,13 +72,24 @@ function plyo(exercise: string, sets: number, reps: number, note: string): Rx {
   return { exercise, sets, reps, rir: 0, type: "plyo", note };
 }
 
-function nordic(phase: PhaseId, week: number, deload: boolean): Rx {
-  let d: [number, number] = [2, 4];
-  if (phase === "force") d = week <= 1 ? [2, 4] : week <= 3 ? [3, 4] : [3, 5];
-  else if (phase === "base") d = [2, 5];
-  else d = [2, 3];
-  if (deload) d = [1, 4];
-  return { exercise: "Nordic curl", sets: d[0], reps: d[1], rir: 1, type: "reps", note: "Descente la plus lente possible (3-5 s), remontée aidée par les mains." };
+/**
+ * Curl ischio à accent excentrique, à la place du Nordic (pas de point d'ancrage dans la salle).
+ * Le Nordic reste l'exercice le mieux étudié (van der Horst 2015) ; le travail excentrique lourd
+ * des ischios en est l'alternative la plus proche.
+ */
+function hamstringEcc(phase: PhaseId, week: number, deload: boolean): Rx {
+  let d: [number, number] = [3, 6];
+  if (phase === "force") d = week <= 1 ? [3, 8] : [3, 6];
+  else if (phase !== "base") d = [2, 6];
+  if (deload) d = [2, 6];
+  return {
+    exercise: "Curl ischio",
+    sets: d[0],
+    reps: d[1],
+    rir: deload ? 3 : 2,
+    type: "load",
+    note: "Accent excentrique : monte en 1 s, redescends en 3-4 s en résistant. Si la machine le permet, monte à deux jambes et redescends sur une seule.",
+  };
 }
 
 function copenhague(phase: PhaseId, week: number, deload: boolean): Rx {
@@ -120,7 +131,7 @@ export function gymSession(id: GymId, phase: PhaseId, week: number, deload: bool
             main("Hack squat", w),
             acc("RDL", 3, 6, 2, "Dos neutre, descente jusqu'à mi-tibia, hanches vers l'arrière."),
             acc("Fentes bulgares", 3, 6, 2, "Par jambe. Charge = haltères (total ou par main, reste constant)."),
-            nordic(phase, week, deload),
+            hamstringEcc(phase, week, deload),
             acc("Mollets", 3, 10, 2, "Pause 1 s en bas, montée explosive."),
           ],
         };
@@ -196,7 +207,7 @@ export function gymSession(id: GymId, phase: PhaseId, week: number, deload: bool
         main("Hack squat", w),
         phase === "base" ? acc("RDL", deload ? 2 : 3, 5, 2) : main("Hip thrust", w),
         ...(phase === "base" ? [] : [acc("Fentes bulgares", 2, 6, 2, "Par jambe.")]),
-        nordic(phase, week, deload),
+        hamstringEcc(phase, week, deload),
         copenhague(phase, week, deload),
         acc("Mollets", 2, 10, 2),
       ],
