@@ -3,9 +3,10 @@
 export const DEPARTURE = "2027-01-04"; // départ Singapour
 export const RETURN = "2027-05-08"; // retour Montréal
 
-/** Fuseau de l'athlète selon le calendrier (Montréal / Singapour). */
+/** Fuseau de l'athlète selon le calendrier (Montréal / Genève / Singapour). */
 export function athleteTimeZone(isoDate?: string): string {
   const d = isoDate ?? new Date().toISOString().slice(0, 10);
+  if (d >= "2026-12-18" && d < DEPARTURE) return "Europe/Zurich";
   return d >= DEPARTURE && d < RETURN ? "Asia/Singapore" : "America/Toronto";
 }
 

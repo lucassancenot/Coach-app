@@ -112,10 +112,47 @@ function plyoContacts(phase: PhaseId, week: number, deload: boolean): number {
   return deload ? Math.round(c / 2) : c;
 }
 
-export type GymId = "basA" | "hautA" | "basB" | "hautB";
+export type GymId = "basA" | "hautA" | "basB" | "hautB" | "pdcBas" | "pdcHaut";
+
+/**
+ * Genève (18 déc. → 3 janv.) : pas de salle. Séances au poids du corps à la maison ou au terrain.
+ * Moins de 4 semaines sans charge lourde : la force maximale baisse peu chez un athlète entraîné
+ * (Mujika & Padilla 2000) ; on garde un stimulus proche de l'échec et le travail explosif.
+ */
+function bodyweightSession(id: "pdcBas" | "pdcHaut", light: boolean): GymSession {
+  const s = light ? 2 : 3;
+  if (id === "pdcBas") {
+    return {
+      title: "Poids du corps · Bas",
+      focus: "Maintenir force et masse des jambes sans salle : unilatéral proche de l'échec, ischios, adducteurs.",
+      items: [
+        acc("Fentes bulgares (sac)", s, 10, 1, "Par jambe, pied arrière sur une chaise. Sac à dos lesté (livres, bouteilles). Si tu dépasses 15 reps, ajoute du poids ou fais 3 s de descente.", "reps"),
+        acc("Squat une jambe assisté", s, 5, 2, "Par jambe. Tiens-toi à un montant, descends sur une chaise basse en 3 s. Retire l'aide quand c'est facile.", "reps"),
+        acc("Nordic curl", s, 5, 2, "Pieds bloqués sous un canapé lourd ou tenus par quelqu'un, genoux sur un coussin. Descends le plus lentement possible, repousse-toi avec les mains en bas.", "reps"),
+        acc("RDL une jambe (sac)", s, 8, 2, "Par jambe. Dos neutre, hanche vers l'arrière, sac dans la main opposée.", "reps"),
+        acc("Copenhague", 2, 8, 2, "Par côté, pied sur le canapé ou une chaise (levier long). 2 s en haut.", "reps"),
+        acc("Mollets une jambe", s, 15, 1, "Par jambe, sur une marche. 1 s en bas, montée explosive.", "reps"),
+      ],
+    };
+  }
+  return {
+    title: "Poids du corps · Haut",
+    focus: "Maintenir le haut du corps : poussée, tirage, épaules, gainage.",
+    items: [
+      acc("Tractions", s + 1, 8, 2, "Amplitude complète. Si 8 reps laissent plus de 2 en réserve, ajoute un sac lesté ou fais 3 s de descente.", "reps"),
+      acc("Pompes pieds surélevés", s + 1, 12, 1, "Pieds sur une chaise. Sac sur le dos si tu dépasses 20 reps. Pompes à une main assistée si possible pour le côté faible.", "reps"),
+      acc("Rowing inversé", s, 10, 2, "Sous une table solide ou une barre basse, corps gainé. Pause 1 s en haut.", "reps"),
+      acc("Pompes piquées", s, 8, 2, "Hanches hautes, tête vers le sol : remplace le développé militaire.", "reps"),
+      acc("Pompes diamant", 2, 12, 2, "Mains rapprochées : triceps.", "reps"),
+      acc("Y-T-W au sol", 2, 8, 2, "Allongé sur le ventre, chaque lettre = 1 rep, 2 s en haut : arrière d'épaule (remplace le face pull).", "reps"),
+      acc("Planche latérale", 2, 30, 2, "Secondes par côté, hanches hautes : gainage anti-rotation.", "reps"),
+    ],
+  };
+}
 
 /** Séance de salle du programme pour une phase et une semaine données. */
 export function gymSession(id: GymId, phase: PhaseId, week: number, deload: boolean): GymSession {
+  if (id === "pdcBas" || id === "pdcHaut") return bodyweightSession(id, deload);
   const w = mainWave(phase, week, deload);
   const contacts = plyoContacts(phase, week, deload);
   const half = Math.round(contacts / 2);
@@ -254,6 +291,17 @@ export const MUSCLE: Record<string, string> = {
   "Développé militaire": "Épaules",
   "Face pull": "Épaules",
   "Arrière d'épaule": "Épaules",
+  "Fentes bulgares (sac)": "Quadriceps",
+  "Squat une jambe assisté": "Quadriceps",
+  "RDL une jambe (sac)": "Ischios-fessiers",
+  "Mollets une jambe": "Mollets",
+  Tractions: "Dos",
+  "Rowing inversé": "Dos",
+  "Pompes pieds surélevés": "Pectoraux",
+  "Pompes diamant": "Bras",
+  "Pompes piquées": "Épaules",
+  "Y-T-W au sol": "Épaules",
+  "Planche latérale": "Tronc-adducteurs",
   "Curl biceps": "Bras",
   "Extension triceps": "Bras",
 };

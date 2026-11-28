@@ -128,7 +128,7 @@ export async function evaluateAlerts(): Promise<number> {
   const yesterday = addDays(now, -1);
   const foot = acts.find((a) => isFootball(a.type) && a.startDate.slice(0, 10) === yesterday && a.movingTime >= 40 * 60);
   if (foot) {
-    const hard = sessionsFor(now, ctx).filter((x) => ["run-hiit", "run-1515", "run-rsa", "run-sprint"].includes(x.key) || x.gymId === "basA" || x.gymId === "basB");
+    const hard = sessionsFor(now, ctx).filter((x) => ["run-hiit", "run-1515", "run-rsa", "run-sprint"].includes(x.key) || x.gymId === "basA" || x.gymId === "basB" || x.gymId === "pdcBas");
     if (hard.length) {
       out.push({
         key: `foot-${now}`,

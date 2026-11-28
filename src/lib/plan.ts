@@ -32,6 +32,7 @@ export interface Session {
   durationMin?: number;
   template?: string; // nom de la séance de salle (sert à détecter si elle a été faite)
   gymId?: GymId; // séance de salle du programme du coach
+  deload?: boolean; // version allégée de la séance de salle
   keySession?: boolean; // séance clé : alerte si elle saute
 }
 
@@ -50,12 +51,12 @@ export const PHASES: Phase[] = [
     name: "Bloc de force",
     start: "2026-11-16",
     end: "2027-01-03",
-    goal: "Monter la force maximale (4 séances de salle) et construire la base de course, en 6 séances par semaine, une par jour : la course est collée à la salle.",
+    goal: "Monter la force maximale (4 séances de salle jusqu'au 17 déc.) et construire la base de course. Du 18 déc. au 3 janv. à Genève : pas de salle, on avance la base aérobie et on garde la force au poids du corps.",
     rules: [
-      "Exercices de base en vagues : 4×6 → 4×5 → 5×4 → 5×3 → 3×3, charges calculées depuis ton 1RM estimé et le RIR visé.",
+      "Exercices de base en vagues : 4×6 → 4×5 → 5×4 → 5×3, charges calculées depuis ton 1RM estimé et le RIR visé. Pic de force la semaine du 14 déc.",
       "Séance combinée : sprints et sauts d'abord, charges lourdes ensuite, endurance à la fin. Le fractionné suit le haut du corps, jamais la veille des jambes.",
       "La course monte progressivement depuis tes 2 sorties actuelles pour éviter un pic de charge.",
-      "Semaine du 28 déc. = décharge (2 séries, RIR 4) avant le départ.",
+      "Genève (18 déc. → 3 janv.) : course le matin, poids du corps le soir (2 séances par jour possibles). Vitesse et pliométrie au terrain.",
     ],
   },
   {
@@ -159,6 +160,7 @@ function gymS(id: GymId, phase: Phase["id"], week: number, deload: boolean, extr
     title: g.title,
     template: g.title,
     gymId: id,
+    deload,
     keySession: true,
     lines: [g.focus, ...(mains.length ? [`Exercices de base : ${mains.join(" · ")}.`] : []), `${g.items.length} exercices, charges calculées dans l'onglet Salle.`, ...extra],
   };
@@ -327,9 +329,53 @@ function phaseForce(week: number, day: number, ctx: PlanContext): Session[] {
   }
 }
 
+// ─── Genève (18 déc. → 3 janv.) ───────────────────────────────────
+// Pas de salle, mais du temps et un terrain : on avance la base aérobie prévue à Singapour,
+// on garde vitesse et pliométrie au terrain et la force au poids du corps (2 bas + 2 haut / sem).
+// Deux séances par jour possibles : course le matin, poids du corps le soir à la maison.
+export const GENEVA_START = "2026-12-18";
+export const GENEVA_END = "2027-01-03";
+
+function phaseGeneva(date: string, ctx: PlanContext): Session[] {
+  const EVENING = "Le soir, à la maison (ou au terrain juste après la course).";
+  const COLD = "Par temps froid (< 5 °C) : 5 min d'échauffement en plus, pas de sprint sur terrain gelé (fais-les en côte sur du bitume sec).";
+  const HEAT =
+    "Optionnel, pour préparer Singapour : bain à 40 °C pendant 30-40 min ou sauna 20-30 min juste après la séance. 5-6 jours suffisent à amorcer l'acclimatation (Zurawlew 2016). Bois avant et pendant, sors si tu as des vertiges.";
+  const pdc = (id: "pdcBas" | "pdcHaut", light = false) => gymS(id, "force", 0, light, [EVENING]);
+  const terrain = (sprints: number, contacts: number, extra: string[] = []): Session => {
+    const s = maxSpeed(sprints, true, [COLD, ...extra]);
+    return {
+      ...s,
+      title: "Terrain · vitesse, appuis, pliométrie",
+      lines: [...s.lines, `Puis pliométrie ~${contacts} contacts sur l'herbe : sauts groupés, bonds horizontaux enchaînés par 3, hops latéraux sur une jambe. Contacts courts, qualité max.`],
+    };
+  };
+  const withLines = (s: Session, ...lines: string[]): Session => ({ ...s, lines: [...s.lines, ...lines] });
+  const plan: Record<string, Session[]> = {
+    "2026-12-18": [{ kind: "rest", key: "rest", title: "Vol Montréal → Genève", lines: ["Bois beaucoup, marche dans l'avion toutes les 2 h. Cale-toi sur l'heure de Genève (+6 h) dès l'embarquement."] }],
+    "2026-12-19": [z2(45, ctx, ["Dehors, à la lumière du jour : ça recale ton horloge.", "6 accélérations progressives de 20 s à la fin."])],
+    "2026-12-20": [{ ...REST, lines: ["Repos. Le bloc de Genève commence demain."] }],
+    "2026-12-21": [terrain(5, 50), pdc("pdcBas")],
+    "2026-12-22": [helgerud(4, ctx), pdc("pdcHaut")],
+    "2026-12-23": [z2(45, ctx, ["4 accélérations progressives de 20 s à la fin."], "Footing Z2 · 45 min (ou ballon)")],
+    "2026-12-24": [withLines(intermittent(2, 8, ctx, "15/15"), "Sur le terrain : cônes ou repères tous les 10 m pour régler la distance."), pdc("pdcBas")],
+    "2026-12-25": [{ ...REST, lines: ["Noël : repos complet."] }],
+    "2026-12-26": [longRun(60, ctx), pdc("pdcHaut")],
+    "2026-12-27": [{ kind: "recovery", key: "run-z1", title: "Récup · 30 min Z1 + mobilité (optionnel)", lines: ["30 min très facile ou marche rapide, puis 10 min de mobilité hanches et chevilles. Saute-la si tu es fatigué."] }],
+    "2026-12-28": [terrain(6, 60, ["2 × 30 m en navette 15 + 15 m à fond pour finir, 3 min de récup."]), pdc("pdcBas")],
+    "2026-12-29": [withLines(helgerud(5, ctx), HEAT), pdc("pdcHaut")],
+    "2026-12-30": [z2(50, ctx, [prevention(), HEAT], "Footing Z2 · 50 min (ou ballon)")],
+    "2026-12-31": [withLines(intermittent(3, 7, ctx, "15/15"), HEAT), pdc("pdcBas", true)],
+    "2027-01-01": [{ ...REST, lines: ["Repos complet."] }],
+    "2027-01-02": [withLines(longRun(60, ctx), HEAT), pdc("pdcHaut", true)],
+    "2027-01-03": [z2(25, ctx, ["Veille du vol : très facile, 4 lignes droites à la fin.", HEAT], "Footing léger · 25 min")],
+  };
+  return plan[date] ?? [REST];
+}
+
 function phaseBase(week: number, day: number, ctx: PlanContext, date: string): Session[] {
   const z = zones(ctx.hrMax);
-  // Semaine 1 : vol, décalage horaire (13 h) et chaleur. Pas d'intensité (Racinais 2015 : 60-90 min/j d'exposition).
+  // Semaine 1 : vol, décalage horaire (7 h depuis Genève) et chaleur. Pas d'intensité (Racinais 2015 : 60-90 min/j d'exposition).
   if (week === 0) {
     const heat = (min: number, extra: string[] = []): Session => ({
       kind: "run",
@@ -344,8 +390,8 @@ function phaseBase(week: number, day: number, ctx: PlanContext, date: string): S
       ],
     });
     return [
-      [{ kind: "rest", key: "rest", title: "Vol Montréal → Singapour", lines: ["Bois beaucoup, marche dans l'avion toutes les 2 h. Cale-toi sur l'heure de Singapour dès l'embarquement."] } as Session],
-      [{ kind: "recovery", key: "recovery", title: "Arrivée · marche 30-45 min dehors", lines: ["Lumière du jour le matin pour recaler l'horloge (13 h de décalage). Pas de sieste > 20 min."] } as Session],
+      [{ kind: "rest", key: "rest", title: "Vol Genève → Singapour", lines: ["Bois beaucoup, marche dans l'avion toutes les 2 h. Cale-toi sur l'heure de Singapour dès l'embarquement."] } as Session],
+      [{ kind: "recovery", key: "recovery", title: "Arrivée · marche 30-45 min dehors", lines: ["Lumière du jour le matin pour recaler l'horloge (7 h de décalage). Pas de sieste > 20 min."] } as Session],
       [heat(45)],
       [gymS("hautA", "base", week, false), heat(30, [AFTER])],
       [heat(55)],
@@ -459,6 +505,7 @@ export function sessionsFor(date: string, ctx: PlanContext): Session[] {
   const phase = phaseFor(date);
   const week = Math.floor(daysBetween(mondayOf(phase.start), mondayOf(date)) / 7);
   const day = weekday(date);
+  if (date >= GENEVA_START && date <= GENEVA_END) return phaseGeneva(date, ctx);
   switch (phase.id) {
     case "force":
       return phaseForce(week, day, ctx);
@@ -477,6 +524,7 @@ export function sessionsFor(date: string, ctx: PlanContext): Session[] {
 export function gymSessionFor(date: string, ctx: PlanContext) {
   const s = sessionsFor(date, ctx).find((x) => x.kind === "gym" && x.gymId);
   if (!s || !s.gymId) return null;
+  if (s.gymId === "pdcBas" || s.gymId === "pdcHaut") return gymSession(s.gymId, "force", 0, !!s.deload);
   const phase = phaseFor(date);
   const week = Math.floor(daysBetween(mondayOf(phase.start), mondayOf(date)) / 7);
   const deload =
