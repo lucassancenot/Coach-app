@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireAuth } from "@/lib/auth";
 import { evaluateAlerts } from "@/lib/alerts";
 import { getActiveAlerts, getActivities, getAthlete, getWorkouts } from "@/lib/data";
-import { RETURN, daysBetween, mondayOf, prettyDate, shortDay, today } from "@/lib/dates";
+import { PEAK, daysBetween, mondayOf, prettyDate, shortDay, today } from "@/lib/dates";
 import { acwr, trimpFromAverage } from "@/lib/metrics";
 import { phaseWeek, sessionsFor, weekPlan } from "@/lib/plan";
 import { isDone } from "@/lib/progress";
@@ -28,7 +28,7 @@ export default async function TodayPage() {
   const runPlanned = week7.flatMap((d) => d.sessions).filter((s) => s.kind === "run" || s.kind === "test").length;
   const loads = acts.map((a) => ({ date: a.startDate, load: a.trimp ?? trimpFromAverage(a.avgHr, a.movingTime, athlete.hrMax) }));
   const { ratio } = acwr(loads, now);
-  const daysLeft = daysBetween(now, RETURN);
+  const daysLeft = daysBetween(now, PEAK);
 
   return (
     <>
@@ -40,7 +40,7 @@ export default async function TodayPage() {
             Phase · semaine {week}
             {totalWeeks ? `/${totalWeeks}` : ""}
           </p>
-          {daysLeft > 0 && <p className="text-xs text-muted tabular-nums">Retour Montréal J-{daysLeft}</p>}
+          {daysLeft > 0 && <p className="text-xs text-muted tabular-nums">Essai Carabins ~J-{daysLeft}</p>}
         </div>
         <h2 className="mt-1 text-lg font-bold">{phase.name}</h2>
         <p className="mt-1 text-sm text-text-2">{phase.goal}</p>

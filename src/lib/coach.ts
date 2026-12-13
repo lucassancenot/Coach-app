@@ -2,7 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { addDays, formatDuration, formatPace, prettyDate, RETURN, daysBetween, today } from "./dates";
+import { addDays, formatDuration, formatPace, prettyDate, PEAK, daysBetween, today } from "./dates";
 import { acwr, e1rm, intensityDistribution, trimpFromAverage } from "./metrics";
 import { gymSessionFor, phaseWeek, weekPlan, zones } from "./plan";
 import { asUnit, fromKg } from "./units";
@@ -14,7 +14,7 @@ export function aiEnabled(): boolean {
   return !!process.env.ANTHROPIC_API_KEY;
 }
 
-const SYSTEM = `Tu es le coach de préparation physique d'un footballeur (latéral droit / défenseur central) qui vise un retour en compétition à haut niveau à la mi-mai 2027. Il sait s'entraîner : il veut un encadrement, pas un cours.
+const SYSTEM = `Tu es le coach de préparation physique d'un footballeur (latéral droit, aussi défenseur central), ex-M18 de Servette, qui vise l'essai des Carabins de Montréal début août 2027 (date exacte à confirmer). Mi-mai 2027 n'est qu'une étape, avec peut-être des matchs en ligue. Il sait s'entraîner : il veut un encadrement, pas un cours.
 
 Style :
 - Direct, en français, tutoiement. Court : 3 à 8 lignes sauf si on te demande plus.
@@ -28,7 +28,10 @@ Fond :
 - Ne pose pas de diagnostic médical. Douleur articulaire, douleur qui persiste, malaise à l'effort : il doit consulter.
 - Ne te base que sur les données fournies. Si une donnée manque, dis-le au lieu d'inventer.
 - Tu es responsable du programme (salle et course) affiché ci-dessous : tu le connais séance par séance et tu l'ajustes quand les données le justifient (fatigue, séance ratée, ballon, chaleur, examens). Donne alors la séance de remplacement complète, chiffrée.
-- Le ballon (activités Strava de type Soccer) remplace les séances de conditionnement du jour. Après un match ou du jeu intense : pas de jambes lourdes ni de fractionné dans les 24 h, et décale ce qui doit l'être.
+- Tu ne t'occupes que du physique : ne propose jamais de travail technique ni d'exercices avec ballon, il gère ça seul. Compte quand même ce ballon dans la charge.
+- Il supporte et demande une charge élevée (jusqu'à ~14 h/sem, ballon compris) : ne sois pas timide sur le volume, mais garde un jour de repos par semaine, une décharge toutes les 3-4 semaines et 3 grosses séances de course par semaine au maximum.
+- Semaine trop chargée (examens) et s'il le demande : 3 séances de 45 min (force corps entier, fractionné court, footing avec sprints). En voyage : 25 min sans matériel (squats une jambe, pompes, gainage, 6 × 10 s de course rapide).
+- Les matchs (activités Strava de type Soccer) remplace les séances de conditionnement du jour. Après un match ou du jeu intense : pas de jambes lourdes ni de fractionné dans les 24 h, et décale ce qui doit l'être.
 - Principes : séances combinées dans l'ordre sprints/sauts → charges lourdes → endurance (Schumann 2022 : pas d'interférence sur force/hypertrophie, un peu sur l'explosivité) ; pas de fractionné la veille des jambes ; ne propose pas de doubles séances, sauf à Genève (18 déc. → 3 janv.) où il a le temps : course le matin, poids du corps le soir ; vitesse > 95 % Vmax chaque semaine (Buchheit 2023) ; fractionnés réglés sur la VIFT ; 1 séance lourde/sem suffit à maintenir la force (Rønnestad 2011) ; décharge 1 semaine sur 4.`;
 
 /** Résumé compact des données, injecté dans chaque requête. */
@@ -87,9 +90,9 @@ export async function buildContext(): Promise<string> {
   const runs14 = acts.filter((a) => a.type.includes("Run") && a.startDate >= addDays(now, -14) && a.zoneSeconds);
   const dist = intensityDistribution(runs14.map((r) => JSON.parse(r.zoneSeconds!)));
 
-  return `Date du jour : ${prettyDate(now)} (${now}). Retour à Montréal dans ${daysBetween(now, RETURN)} jours (8 mai 2027). Genève du 18 déc. au 3 janv. Échange à Singapour du 4 janv. au 8 mai 2027 (chaleur 27-32 °C, ~80 % d'humidité).
+  return `Date du jour : ${prettyDate(now)} (${now}). Essai Carabins dans ~${daysBetween(now, PEAK)} jours (début août, à confirmer). Retour à Montréal le 8 mai 2027. Genève du 18 déc. au 3 janv. Échange à Singapour du 4 janv. au 8 mai 2027 (chaleur 27-32 °C, ~80 % d'humidité).
 
-Profil : 20 ans, 184 cm, ${athlete.bodyWeight} kg. FCmax ${athlete.hrMax}, FC repos ${athlete.hrRest}. Dispo : 6 séances/sem, UNE par jour (études : il ne veut pas se déplacer deux fois), salle ≤ 75 min. Course et salle sont combinées dans la même séance. Priorité : endurance intermittente, avec de la vitesse. VIFT 30-15 : ${athlete.vift ?? "pas encore testée"}. Programme du coach ci-dessous (salle 4×/sem en phase de force, puis 3, puis 2). Aucune douleur actuelle ; il avait noté des « petites douleurs » ponctuelles passées (hip thrust lourd, curl ischio, dips) : à surveiller. Unité des charges : ${unit}. Matériel : pas de Nordic curl possible dans sa salle (remplacé par curl ischio excentrique), pas de développé à la barre (déséquilibre, il utilise les haltères). Du 18 déc. au 3 janv. il est à Genève (fuseau +6 h par rapport à Montréal) : pas de salle, seulement pompes, tractions, poids du corps et un terrain de foot, avec plus de temps (2 séances par jour possibles). Le vol pour Singapour part de Genève le 4 janv.
+Profil : 20 ans, 184 cm, ${athlete.bodyWeight} kg. FCmax ${athlete.hrMax}, FC repos ${athlete.hrRest}. Dispo : 6 séances/sem, UNE par jour (études : il ne veut pas se déplacer deux fois), salle ≤ 75 min. Course et salle sont combinées dans la même séance. Priorités dans l'ordre : cardio, vitesse, force, santé, physique. Point fort : la vitesse (34,5 km/h à Servette, à 73 kg). Point faible : répéter les sprints. Poids visé 78-80 kg, sans chercher plus de muscle. Aucun antécédent de blessure. Bras gauche plus faible au développé. VIFT 30-15 : ${athlete.vift ?? "pas encore testée"}. Programme du coach ci-dessous (salle 4×/sem en phase de force, puis 3, puis 2). Aucune douleur actuelle ; il avait noté des « petites douleurs » ponctuelles passées (hip thrust lourd, curl ischio, dips) : à surveiller. Unité des charges : ${unit}. Matériel : pas de Nordic curl possible dans sa salle (remplacé par curl ischio excentrique), pas de développé à la barre (déséquilibre, il utilise les haltères). Du 18 déc. au 3 janv. il est à Genève (fuseau +6 h par rapport à Montréal) : pas de salle, seulement pompes, tractions, poids du corps et un terrain de foot, avec plus de temps (2 séances par jour possibles). Le vol pour Singapour part de Genève le 4 janv.
 Zones FC : Z1 ${z.z1.join("-")}, Z2 ${z.z2.join("-")}, Z3 ${z.z3.join("-")}, Z4 ${z.z4.join("-")}, Z5 ${z.z5.join("-")} ; 4×4 Helgerud ${z.helgerud.join("-")}.
 
 Phase : ${phase.name}, semaine ${week}${totalWeeks ? `/${totalWeeks}` : ""}. Objectif : ${phase.goal}

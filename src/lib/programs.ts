@@ -51,7 +51,10 @@ function mainWave(phase: PhaseId, week: number, deload: boolean): [number, numbe
       return FORCE_WAVE[Math.max(0, Math.min(week, FORCE_WAVE.length - 1))];
     case "base":
       return week <= 1 ? [2, 5, 3] : [3, 4, 2];
+    case "dev":
+      return [3, 4, 2];
     case "foot":
+    case "prepa":
       return [3, 3, 2];
     case "affutage":
       return [2, 3, 3];
@@ -107,7 +110,7 @@ function plyoContacts(phase: PhaseId, week: number, deload: boolean): number {
   let c = 60;
   if (phase === "force") c = week <= 2 ? 40 : 60;
   else if (phase === "base") c = 70;
-  else if (phase === "foot") c = 90;
+  else if (phase === "foot" || phase === "dev" || phase === "prepa") c = 90;
   else c = 40;
   return deload ? Math.round(c / 2) : c;
 }
@@ -214,7 +217,7 @@ export function gymSession(id: GymId, phase: PhaseId, week: number, deload: bool
     }
   }
 
-  // Phases suivantes : 3 séances (base), puis 2 (foot, affûtage, saison).
+  // Phases suivantes : 3 séances (base), puis 2 (à partir de mars).
   if (id === "basA" || id === "basB") {
     if (phase === "base" && id === "basB") {
       return {

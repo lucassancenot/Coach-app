@@ -2,6 +2,7 @@
 
 export const DEPARTURE = "2027-01-04"; // départ Singapour
 export const RETURN = "2027-05-08"; // retour Montréal
+export const PEAK = "2027-08-09"; // essai Carabins (date à confirmer)
 
 /** Fuseau de l'athlète selon le calendrier (Montréal / Genève / Singapour). */
 export function athleteTimeZone(isoDate?: string): string {

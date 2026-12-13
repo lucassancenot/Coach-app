@@ -14,6 +14,8 @@ const PHASE_COLOR: Record<string, string> = {
   force: "var(--gym)",
   base: "var(--z2)",
   foot: "var(--run)",
+  dev: "var(--z4)",
+  prepa: "var(--z5)",
   affutage: "var(--warn)",
   saison: "var(--good)",
 };
@@ -45,9 +47,9 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
   const ctx = { hrMax: athlete.hrMax, vift: athlete.vift };
   const { events, error } = await getCalendarEvents(athlete.calendarUrl, gridStart, gridEnd);
 
-  // Frise des phases : du début du bloc de force à 1 semaine après le retour
+  // Frise des phases : du début du bloc de force à 1 semaine après l'essai
   const tlStart = PHASES[0].start;
-  const tlEnd = "2027-05-16";
+  const tlEnd = "2027-08-16";
   const tlDays = daysBetween(tlStart, tlEnd);
   const pct = (d: string) => Math.min(100, Math.max(0, (daysBetween(tlStart, d) / tlDays) * 100));
 
@@ -62,7 +64,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
 
       {/* Frise des phases */}
       <section className="card mb-4">
-        <p className="label mb-3">Phases jusqu&apos;au retour</p>
+        <p className="label mb-3">Phases jusqu&apos;à l&apos;essai</p>
         <div className="relative">
           <div className="flex h-3 gap-[2px] overflow-hidden rounded-full">
             {PHASES.filter((p) => p.start < tlEnd).map((p) => {

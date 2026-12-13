@@ -37,7 +37,7 @@ export interface Session {
 }
 
 export interface Phase {
-  id: "force" | "base" | "foot" | "affutage" | "saison";
+  id: "force" | "base" | "foot" | "dev" | "prepa" | "affutage" | "saison";
   name: string;
   start: string;
   end: string; // inclus
@@ -61,48 +61,68 @@ export const PHASES: Phase[] = [
   },
   {
     id: "base",
-    name: "Base aérobie + chaleur (Singapour)",
+    name: "Moteur + chaleur (Singapour)",
     start: "2027-01-04",
     end: "2027-02-28",
-    goal: "Construire un gros moteur aérobie (5 courses/sem) et s'acclimater à la chaleur. Salle : 3 séances, force maintenue lourde. 6 séances, une par jour.",
+    goal: "Construire un gros moteur aérobie et s'acclimater à la chaleur. La course monte vite : ~190 min la semaine d'arrivée, ~300 min dès la 3e semaine. Salle : 3 séances, force maintenue lourde.",
     rules: [
       "Courses pilotées à la FC et au ressenti, jamais à l'allure : à 30 °C et 80 % d'humidité, l'allure chute normalement.",
-      "Courir tôt le matin ou le soir. Boire 500 ml dans l'heure avant, 400-800 ml/h pendant les sorties > 60 min.",
-      "≥ 80 % du temps de course en Z1-Z2.",
+      "Fractionnés et sprints avant 9 h ou après 19 h. Boire 500 ml dans l'heure avant, 400-800 ml/h pendant les sorties > 60 min.",
+      "Le volume ajouté est du footing facile en Z2. Pas plus de 3 grosses séances de course par semaine, sprints compris.",
       "Salle : 3×4 à RIR 2 sur les exercices de base. 1 séance lourde par semaine suffit à maintenir la force (Rønnestad 2011).",
-      "Semaine du 8 févr. = décharge.",
+      "Semaine du 8 févr. = décharge. Douleur qui s'installe, ou charges et chronos qui baissent 2 semaines de suite : reviens à la semaine précédente.",
     ],
   },
   {
     id: "foot",
-    name: "Spécifique foot",
+    name: "Répétition des efforts",
     start: "2027-03-01",
-    end: "2027-04-25",
-    goal: "Transformer le moteur en capacité à répéter les efforts intenses (profil latéral).",
+    end: "2027-05-09",
+    goal: "Transformer le moteur en capacité à répéter les sprints (profil latéral), sans perdre le volume : ~300 min de course par semaine. Salle : 2 séances.",
     rules: [
       "Les intermittents se règlent sur ta VIFT (test 30-15 IFT).",
-      "Sprint > 90 % Vmax 1-2×/sem : la meilleure protection connue des ischios.",
+      "Sprint à vitesse maximale chaque semaine, avec de plus longs élans : repère 20 m lancés en 2,09 s = 34,5 km/h.",
+      "3 grosses séances : lundi (vitesse), mardi (intermittent), samedi (simulation de match). Le reste est facile.",
       "Semaines du 22 mars et du 19 avril = décharge (volume -30 %).",
-      "Le ballon (jeu réduit, matchs) remplace les séances marquées « ou ballon ». Le coach réorganise autour.",
+    ],
+  },
+  {
+    id: "dev",
+    name: "Développement (Montréal)",
+    start: "2027-05-10",
+    end: "2027-06-27",
+    goal: "Deuxième bloc de VO2max par temps plus frais et vitesse maximale. Les matchs remplacent la séance du samedi si tu as une équipe.",
+    rules: [
+      "Un match ou un entraînement d'équipe intense remplace une grosse séance de course, il ne s'ajoute pas.",
+      "Pas de séance de jambes lourde à moins de 48 h d'un match.",
+      "Semaines du 31 mai et du 21 juin = décharge.",
+    ],
+  },
+  {
+    id: "prepa",
+    name: "Préparation intense",
+    start: "2027-06-28",
+    end: "2027-07-25",
+    goal: "Le bloc le plus dur : sprints répétés et intermittents courts au plus près des exigences d'un match.",
+    rules: [
+      "Grosses séances à fond, footings vraiment faciles.",
+      "4 semaines de charge, puis affûtage : la fatigue accumulée est voulue, la forme sort ensuite.",
     ],
   },
   {
     id: "affutage",
-    name: "Affûtage + retour",
-    start: "2027-04-26",
-    end: "2027-05-09",
-    goal: "Arriver frais à Montréal : volume -40 puis -60 %, intensité conservée.",
-    rules: [
-      "On garde les séances intenses mais on les raccourcit.",
-      "Vol du 8 mai : 12 h de décalage. 2-3 jours faciles avant de reprendre l'intensité.",
-    ],
+    name: "Affûtage avant l'essai",
+    start: "2027-07-26",
+    end: "2027-08-08",
+    goal: "Arriver frais à l'essai des Carabins : volume réduit d'environ moitié, intensité conservée. Calé sur le 9 août tant que la date exacte n'est pas connue.",
+    rules: ["On garde les séances intenses mais on les raccourcit (Bosquet 2007).", "Rien de nouveau, rien à rattraper."],
   },
   {
     id: "saison",
-    name: "Saison / entretien",
-    start: "2027-05-10",
+    name: "Essai et saison",
+    start: "2027-08-09",
     end: "2099-12-31",
-    goal: "Entretenir le moteur et la force. Si tu trouves un club, les entraînements d'équipe remplacent les séances de conditionnement.",
+    goal: "Entretenir le moteur et la force. Les entraînements d'équipe remplacent les séances de conditionnement.",
     rules: [
       "Le match ou l'entraînement le plus intense de la semaine compte comme séance clé.",
       "Pas de séance de jambes lourde à moins de 48 h d'un match.",
@@ -178,19 +198,19 @@ function z2(min: number, ctx: PlanContext, extra: string[] = [], title?: string)
   };
 }
 
-function longRun(min: number, ctx: PlanContext, ballon = true): Session {
+function longRun(min: number, ctx: PlanContext): Session {
   const z = zones(ctx.hrMax);
   return {
     kind: "run",
     key: "run-long",
-    title: `Sortie longue · ${min} min${ballon ? " (ou ballon)" : ""}`,
+    title: `Sortie longue · ${min} min`,
     durationMin: min,
     hr: z.z2,
     keySession: true,
     lines: [
       `${min} min en Z2 (${z.z2[0]}-${z.z2[1]} bpm). Si la FC dépasse ${z.z2[1]}, ralentis ou marche.`,
       "Objectif : dérive cardiaque < 5 %.",
-      ...(ballon ? ["Si tu as un match ou du ballon (60-90 min) ce jour-là, il remplace cette sortie."] : []),
+      "Si tu as un match ce jour-là, il remplace cette sortie.",
     ],
   };
 }
@@ -254,6 +274,26 @@ function maxSpeed(reps: number, cod = false, extra: string[] = []): Session {
   );
   return { kind: "run", key: "run-sprint", title: cod ? "Vitesse max + changements de direction" : "Vitesse max", keySession: true, lines };
 }
+
+/** Meilleure vitesse connue (Servette, M18) : repère des sprints lancés. */
+const TOP_SPEED = 34.5;
+
+/** Sprints lancés, élan et intensité qui montent par paliers : 0 = reprise, 3 = profil latéral complet. */
+function sprint(stage: 0 | 1 | 2 | 3, reps: number, cod = false, extra: string[] = []): Session {
+  const [run, fly, pct] = ([[20, 20, 92], [25, 20, 95], [30, 20, 100], [30, 30, 100]] as const)[stage];
+  const t = (v: number) => (fly / ((TOP_SPEED * v) / 360)).toFixed(2).replace(".", ",");
+  const lines = [
+    "Échauffement 15 min : footing, gammes (montées de genoux, talons-fesses, foulées bondissantes), 3 accélérations progressives.",
+    "3 × 10 m puis 2 × 20 m départ arrêté, récup 90 s.",
+    `${reps} × ${fly} m lancés après ${run} m d'élan, ${pct === 100 ? "à vitesse MAXIMALE" : `à ~${pct} % : rapide mais relâché`}, récup complète 3 min. Stop si tu ralentis.`,
+    `Repère sur ${fly} m (vidéo au ralenti) : ${pct === 100 ? `${t(100)} s = ${String(TOP_SPEED).replace(".", ",")} km/h, ta meilleure vitesse ; ${t(95)} s = 95 %` : `${t(pct)} s = ${pct} % de tes 34,5 km/h`}.`,
+  ];
+  if (cod) lines.push("6 × navette 5-10-5 (changements de direction), récup 90 s.");
+  lines.push("Sprinter vite chaque semaine entretient la vitesse et prépare les ischios (Buchheit 2023).", ...extra);
+  return { kind: "run", key: "run-sprint", title: cod ? "Vitesse + changements de direction" : "Vitesse", durationMin: 45, keySession: true, lines };
+}
+
+const EASY_END = (min: number) => `Pour finir : ${min} min de footing très facile en Z2.`;
 
 function rsaMatch(sets: number, ctx: PlanContext): Session {
   const z = zones(ctx.hrMax);
@@ -364,7 +404,7 @@ function phaseGeneva(date: string, ctx: PlanContext): Session[] {
     "2026-12-27": [{ kind: "recovery", key: "run-z1", title: "Récup · 30 min Z1 + mobilité (optionnel)", lines: ["30 min très facile ou marche rapide, puis 10 min de mobilité hanches et chevilles. Saute-la si tu es fatigué."] }],
     "2026-12-28": [terrain(6, 60, ["2 × 30 m en navette 15 + 15 m à fond pour finir, 3 min de récup."]), pdc("pdcBas")],
     "2026-12-29": [withLines(helgerud(5, ctx), HEAT), pdc("pdcHaut")],
-    "2026-12-30": [z2(50, ctx, [prevention(), HEAT], "Footing Z2 · 50 min (ou ballon)")],
+    "2026-12-30": [z2(50, ctx, [prevention(), HEAT])],
     "2026-12-31": [withLines(intermittent(3, 7, ctx, "15/15"), HEAT), pdc("pdcBas", true)],
     "2027-01-01": [{ ...REST, lines: ["Repos complet."] }],
     "2027-01-02": [withLines(longRun(60, ctx), HEAT), pdc("pdcHaut", true)],
@@ -399,102 +439,138 @@ function phaseBase(week: number, day: number, ctx: PlanContext, date: string): S
       [heat(60)],
     ][day];
   }
-  if (week === 1) {
-    return [
-      [maxSpeed(3, false, [FIRST]), gymS("basA", "base", week, false)],
-      [gymS("hautA", "base", week, false), { ...helgerud(3, ctx), lines: [AFTER, ...helgerud(3, ctx).lines] }],
-      [z2(55, ctx, [prevention()], "Footing Z2 · 55 min (ou ballon)")],
-      [gymS("basB", "base", week, false)],
-      [z2(45, ctx)],
-      [longRun(65, ctx)],
-      [REST],
-    ][day];
-  }
   const deload = week === 5; // semaine du 8 févr.
   const isTestDay = date === "2027-01-21" || date === "2027-02-25";
-  const long = [0, 0, 70, 75, 80, 55, 85, 90][week];
-  const hiitLong = [null, null, helgerud(4, ctx), helgerud(5, ctx), helgerud(6, ctx, 3), helgerud(3, ctx), helgerud(5, ctx), helgerud(6, ctx)][week]!;
-  const fri: Session =
-    week === 2 ? z2(50, ctx) : intermittent(deload ? 2 : week >= 6 ? 3 : 2, deload ? 6 : week >= 6 ? 7 : 8, ctx, "15/15");
+  const at = <T,>(v: T[]): T => v[week - 1]; // semaines 1 à 7
+  const hiit = at([helgerud(3, ctx), helgerud(4, ctx), helgerud(5, ctx), helgerud(6, ctx, 3), helgerud(3, ctx), helgerud(5, ctx), helgerud(6, ctx)]);
   switch (day) {
     case 0:
-      return [maxSpeed(deload ? 3 : 5, true, [FIRST]), gymS("basA", "base", week, deload)];
+      return [sprint(at([0, 0, 1, 1, 1, 1, 2] as const), at([4, 5, 4, 5, 3, 5, 4]), week >= 2, [FIRST]), gymS("basA", "base", week, deload)];
     case 1:
-      return [gymS("hautA", "base", week, deload), { ...hiitLong, lines: [AFTER, ...hiitLong.lines] }];
+      return [gymS("hautA", "base", week, deload), { ...hiit, lines: [AFTER, ...hiit.lines] }];
     case 2:
-      return [z2(deload ? 40 : 55, ctx, [prevention()], `Footing Z2 · ${deload ? 40 : 55} min (ou ballon)`)];
+      return [z2(at([60, 60, 65, 70, 45, 70, 75]), ctx, [prevention()])];
     case 3:
       return isTestDay
         ? [test3015(), gymS("basB", "base", week, true, ["Après le test, dans la même séance : version allégée, saute la pliométrie."])]
-        : [gymS("basB", "base", week, deload)];
-    case 4:
-      return [fri];
+        : [gymS("basB", "base", week, deload), z2(at([25, 0, 35, 35, 20, 35, 0]), ctx, [AFTER])];
+    case 4: {
+      if (week <= 2) return [z2(at([50, 60, 0, 0, 0, 0, 0]), ctx, ["4 accélérations progressives de 20 s à la fin."])];
+      // Sprints répétés dès février : point faible principal, introduits à petite dose.
+      const it = intermittent(at([0, 0, 2, 2, 2, 3, 3]), at([0, 0, 8, 8, 6, 6, 7]), ctx, "15/15", week === 4 || week >= 6 ? 1 : 0);
+      return [deload ? it : { ...it, lines: [...it.lines, EASY_END(15)] }];
+    }
     case 5:
-      return [longRun(long, ctx)];
+      return [longRun(at([70, 75, 80, 85, 55, 90, 90]), ctx)];
+    default:
+      return [REST];
+  }
+}
+
+interface IntenseWeek {
+  stage: 2 | 3;
+  sprints: number;
+  mid: Session; // grosse séance du mardi
+  rsa: number; // séries de sprints répétés du samedi
+  deload?: boolean;
+}
+
+/** Semaine type à partir de mars : 3 grosses séances de course (lun, mar, sam), 2 salles, le reste facile. */
+function intenseWeek(phase: "foot" | "dev" | "prepa", week: number, day: number, ctx: PlanContext, w: IntenseWeek, isTestDay: boolean): Session[] {
+  const d = !!w.deload;
+  switch (day) {
+    case 0:
+      return [sprint(w.stage, w.sprints, true, [FIRST]), gymS("basA", phase, week, d)];
+    case 1:
+      return [d ? w.mid : { ...w.mid, lines: [...w.mid.lines, EASY_END(15)] }];
+    case 2:
+      return [gymS("hautA", phase, week, d), z2(d ? 25 : 40, ctx, [AFTER, prevention()])];
+    case 3:
+      return isTestDay ? [test3015()] : [z2(d ? 45 : 75, ctx, ["4 lignes droites de 80 m à la fin."])];
+    case 4:
+      return [z2(d ? 25 : 45, ctx, ["Vraiment facile : la séance de samedi est la plus dure de la semaine. Si tu as un match demain, 20 min suffisent."])];
+    case 5: {
+      const m = rsaMatch(w.rsa, ctx);
+      return [{ ...m, lines: [...m.lines, `Avant les sprints répétés : 3 × 20 m lancés + pliométrie ~${d ? 20 : 40} contacts (sauts groupés, bonds, hops).`] }];
+    }
     default:
       return [REST];
   }
 }
 
 function phaseFoot(week: number, day: number, ctx: PlanContext, date: string): Session[] {
-  const deload = week === 3 || week === 7;
-  const plan: [number, number, "15/15" | "10/20"][] = [
-    [2, 8, "15/15"], [3, 7, "15/15"], [3, 8, "10/20"], [2, 6, "15/15"], [3, 8, "15/15"], [3, 8, "10/20"], [4, 7, "15/15"], [2, 6, "10/20"],
+  // Vol Singapour → Montréal : seule interruption, le reste de la semaine est normal.
+  if (date === "2027-05-08") return [{ ...REST, title: "Vol Singapour → Montréal", lines: ["Bois beaucoup, marche dans l'avion toutes les 2 h. Cale-toi sur l'heure de Montréal dès l'embarquement."] }];
+  if (date === "2027-05-09") return [z2(30, ctx, ["Le matin, à la lumière du jour, pour recaler ton horloge (12 h de décalage)."])];
+  const i = (s: number, m: number, p: "15/15" | "10/20" | "30/30", r = 1) => intermittent(s, m, ctx, p, r);
+  const plan: IntenseWeek[] = [
+    { stage: 2, sprints: 4, mid: i(2, 8, "15/15"), rsa: 2 },
+    { stage: 2, sprints: 5, mid: i(3, 7, "15/15"), rsa: 2 },
+    { stage: 2, sprints: 5, mid: i(3, 8, "10/20"), rsa: 3 },
+    { stage: 2, sprints: 3, mid: i(2, 6, "15/15", 0), rsa: 1, deload: true },
+    { stage: 3, sprints: 4, mid: i(3, 8, "15/15"), rsa: 3 },
+    { stage: 3, sprints: 5, mid: i(3, 6, "30/30"), rsa: 3 },
+    { stage: 3, sprints: 5, mid: i(4, 7, "15/15"), rsa: 3 },
+    { stage: 3, sprints: 3, mid: i(2, 6, "10/20", 0), rsa: 1, deload: true },
+    { stage: 3, sprints: 5, mid: i(3, 8, "10/20"), rsa: 3 },
+    { stage: 3, sprints: 5, mid: i(4, 7, "15/15"), rsa: 3 },
   ];
-  const [s, m, pat] = plan[week];
-  const rsa = deload ? 1 : week >= 4 ? 3 : 2;
-  const isTestDay = date === "2027-03-25" || date === "2027-04-22";
-  const i3030 = intermittent(deload ? 2 : 3, 6, ctx, "30/30");
-  switch (day) {
-    case 0:
-      return [maxSpeed(deload ? 3 : 5, false, [FIRST]), gymS("basA", "foot", week, deload)];
-    case 1:
-      return [intermittent(s, m, ctx, pat, deload ? 0 : 1)];
-    case 2:
-      return [gymS("hautA", "foot", week, deload), z2(deload ? 25 : 30, ctx, [AFTER, prevention()])];
-    case 3:
-      return isTestDay
-        ? [test3015()]
-        : [{ ...i3030, title: "Intermittent 30/30 navettes (ou ballon)", lines: [...i3030.lines, "Si tu fais du ballon ou du jeu réduit ce jour-là, il remplace cette séance."] }];
-    case 4:
-      return [{ ...REST, lines: ["Repos (études). La séance de samedi est la plus dure de la semaine."] }];
-    case 5:
-      return [{ ...rsaMatch(rsa, ctx), lines: [...rsaMatch(rsa, ctx).lines, `Avant les sprints répétés : 3 × 20 m lancés + pliométrie ~${deload ? 20 : 40} contacts (sauts groupés, bonds, hops).`] }];
-    default:
-      return [REST];
-  }
+  return intenseWeek("foot", week, day, ctx, plan[week], date === "2027-03-25" || date === "2027-04-22");
+}
+
+function phaseDev(week: number, day: number, ctx: PlanContext, date: string): Session[] {
+  const plan: IntenseWeek[] = [
+    { stage: 2, sprints: 4, mid: helgerud(4, ctx), rsa: 2 },
+    { stage: 3, sprints: 5, mid: helgerud(5, ctx), rsa: 3 },
+    { stage: 3, sprints: 5, mid: helgerud(6, ctx), rsa: 3 },
+    { stage: 3, sprints: 3, mid: helgerud(3, ctx), rsa: 1, deload: true },
+    { stage: 3, sprints: 5, mid: helgerud(6, ctx, 3), rsa: 3 },
+    { stage: 3, sprints: 5, mid: helgerud(6, ctx), rsa: 4 },
+    { stage: 3, sprints: 3, mid: helgerud(3, ctx), rsa: 1, deload: true },
+  ];
+  return intenseWeek("dev", week, day, ctx, plan[week], date === "2027-06-03");
+}
+
+function phasePrepa(week: number, day: number, ctx: PlanContext): Session[] {
+  const plan: IntenseWeek[] = [
+    { stage: 3, sprints: 5, mid: intermittent(3, 8, ctx, "15/15", 1), rsa: 3 },
+    { stage: 3, sprints: 5, mid: intermittent(3, 8, ctx, "10/20", 2), rsa: 4 },
+    { stage: 3, sprints: 5, mid: intermittent(4, 7, ctx, "15/15", 2), rsa: 4 },
+    { stage: 3, sprints: 5, mid: intermittent(3, 8, ctx, "10/20", 2), rsa: 4 },
+  ];
+  return intenseWeek("prepa", week, day, ctx, plan[week], false);
 }
 
 function phaseAffutage(week: number, day: number, ctx: PlanContext): Session[] {
   // Bosquet 2007 : volume -41 à -60 %, intensité maintenue, 8-14 jours.
   if (week === 0) {
     return [
-      [maxSpeed(4, false, [FIRST]), gymS("basA", "affutage", week, false)],
+      [sprint(3, 4, false, [FIRST]), gymS("basA", "affutage", week, false)],
       [intermittent(2, 6, ctx, "15/15")],
       [gymS("hautA", "affutage", week, false), z2(30, ctx, [AFTER])],
-      [maxSpeed(3, true)],
-      [REST],
-      [rsaMatch(1, ctx)],
+      [test3015()],
+      [z2(25, ctx)],
+      [rsaMatch(2, ctx)],
       [REST],
     ][day];
   }
   return [
-    [maxSpeed(3, false, [FIRST]), gymS("basA", "affutage", week, true)],
-    [intermittent(1, 6, ctx, "15/15")],
+    [sprint(3, 3, false, [FIRST]), gymS("basA", "affutage", week, true)],
+    [intermittent(2, 5, ctx, "15/15")],
     [z2(30, ctx, ["4 lignes droites."])],
     [plyoShort(20)],
     [REST],
-    [{ kind: "rest", key: "rest", title: "Vol Singapour → Montréal", lines: ["Bois beaucoup, marche dans l'avion toutes les 2 h."] } as Session],
-    [{ kind: "recovery", key: "run-z1", title: "Décalage · 20 min Z1 + marche", lines: ["Exposition à la lumière le matin, footing très facile."] } as Session],
+    [intermittent(1, 6, ctx, "15/15")],
+    [z2(20, ctx, ["Veille de l'essai : très facile, 4 lignes droites. Sommeil et glucides."])],
   ][day];
 }
 
 function phaseSaison(day: number, ctx: PlanContext): Session[] {
   return [
-    [maxSpeed(4, false, [FIRST]), gymS("basA", "saison", 0, false, ["Pas à moins de 48 h d'un match."])],
+    [sprint(2, 4, false, [FIRST]), gymS("basA", "saison", 0, false, ["Pas à moins de 48 h d'un match."])],
     [intermittent(2, 8, ctx, "15/15", 1)],
     [gymS("hautA", "saison", 0, false), z2(30, ctx, [AFTER, prevention()])],
-    [maxSpeed(3, true, ["2 jours avant le match : la meilleure fenêtre pour sprinter (Buchheit 2023)."])],
+    [sprint(2, 3, true, ["2 jours avant le match : la meilleure fenêtre pour sprinter (Buchheit 2023)."])],
     [{ ...REST, lines: ["Veille de match : repos ou 20 min très facile."] }],
     [{ ...rsaMatch(2, ctx), title: "Match (ou simulation de match)" }],
     [REST],
@@ -513,6 +589,10 @@ export function sessionsFor(date: string, ctx: PlanContext): Session[] {
       return phaseBase(week, day, ctx, date);
     case "foot":
       return phaseFoot(week, day, ctx, date);
+    case "dev":
+      return phaseDev(week, day, ctx, date);
+    case "prepa":
+      return phasePrepa(week, day, ctx);
     case "affutage":
       return phaseAffutage(week, day, ctx);
     default:
@@ -527,12 +607,7 @@ export function gymSessionFor(date: string, ctx: PlanContext) {
   if (s.gymId === "pdcBas" || s.gymId === "pdcHaut") return gymSession(s.gymId, "force", 0, !!s.deload);
   const phase = phaseFor(date);
   const week = Math.floor(daysBetween(mondayOf(phase.start), mondayOf(date)) / 7);
-  const deload =
-    (phase.id === "force" && week >= 6) ||
-    (phase.id === "base" && week === 5) ||
-    (phase.id === "foot" && (week === 3 || week === 7)) ||
-    (phase.id === "affutage" && week === 1);
-  return gymSession(s.gymId, phase.id, phase.id === "saison" ? 0 : week, deload);
+  return gymSession(s.gymId, phase.id, phase.id === "saison" ? 0 : week, !!s.deload);
 }
 
 /** Étiquette courte pour la vue calendrier. */
