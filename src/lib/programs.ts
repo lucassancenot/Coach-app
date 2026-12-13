@@ -39,7 +39,7 @@ const FORCE_WAVE: [number, number, number][] = [
   [4, 6, 3], // 23 nov. : prise en main du nouveau programme
   [4, 5, 2], // 30 nov.
   [5, 4, 2], // 7 déc.
-  [5, 3, 1], // 14 déc.
+  [4, 3, 1], // 14 déc. : pic d'intensité, volume réduit (gains de force qui plafonnent vers 4 séries/sem, Pelland 2025)
   [3, 3, 1], // 21 déc. : pic d'intensité
   [2, 5, 4], // 28 déc. : décharge + départ
 ];
@@ -167,9 +167,9 @@ export function gymSession(id: GymId, phase: PhaseId, week: number, deload: bool
             plyo("Box jump", 3, 3, "Potentialisation : saut max, réception douce, 60 s de récup. Qualité avant tout."),
             main("Hack squat", w),
             acc("RDL", 3, 6, 2, "Dos neutre, descente jusqu'à mi-tibia, hanches vers l'arrière."),
-            acc("Fentes bulgares", 3, 6, 2, "Par jambe. Charge = haltères (total ou par main, reste constant)."),
             hamstringEcc(phase, week, deload),
-            acc("Mollets", 3, 10, 2, "Pause 1 s en bas, montée explosive."),
+            acc("Fentes bulgares", 2, 6, 2, "Par jambe. Charge = haltères (total ou par main, reste constant)."),
+            acc("Mollets", 2, 10, 2, "Pause 1 s en bas, montée explosive."),
           ],
         };
       case "hautA":
@@ -179,10 +179,10 @@ export function gymSession(id: GymId, phase: PhaseId, week: number, deload: bool
           items: [
             main("Développé couché haltères", w, "load", "Charge = poids d'UN haltère. Commence par ton côté faible : le côté fort fait le même nombre de reps, pas plus. RIR jugé sur le côté faible."),
             main("Tractions lestées", w, "bodyweight", "Charge = lest ajouté. Amplitude complète."),
-            acc("Développé militaire", 3, 6, 2),
             acc("Rowing", 3, 6, 2, "Rowing T-bar, pause 1 s contre la poitrine."),
-            acc("Face pull", 3, 12, 2),
-            acc("Pallof press", 3, 10, 2, "Par côté. Anti-rotation : le bassin ne bouge pas."),
+            acc("Développé militaire", 2, 6, 2),
+            acc("Face pull", 2, 12, 2),
+            acc("Pallof press", 2, 10, 2, "Par côté. Anti-rotation : le bassin ne bouge pas."),
           ],
         };
       case "basB":
@@ -193,10 +193,10 @@ export function gymSession(id: GymId, phase: PhaseId, week: number, deload: bool
             plyo("Bonds horizontaux", 3, Math.max(3, Math.round(half / 3)), `~${contacts} contacts au total avec les hops. Enchaîne 3 bonds, stabilise la réception.`),
             plyo("Hops latéraux", 3, Math.max(4, Math.round(half / 3)), "Par jambe, contacts courts et réactifs."),
             main("Hip thrust", w, "load", "Pause 1 s en haut, bassin en rétroversion."),
-            acc("Presse à cuisses", 3, 8, 2),
-            acc("Curl ischio iso 4 s", 3, 6, 2, "Tenir 4 s en position raccourcie à chaque répétition."),
             copenhague(phase, week, deload),
-            acc("Mollets assis", 3, 12, 2),
+            acc("Presse à cuisses", 2, 8, 2),
+            acc("Curl ischio iso 4 s", 2, 6, 2, "Tenir 4 s en position raccourcie à chaque répétition."),
+            acc("Mollets assis", 2, 12, 2),
           ],
         };
       default:
@@ -206,11 +206,9 @@ export function gymSession(id: GymId, phase: PhaseId, week: number, deload: bool
           items: [
             acc("Développé incliné", deload ? 2 : 3, 8, deload ? 4 : 2),
             acc("Rowing haltère unilatéral", deload ? 2 : 3, 8, deload ? 4 : 2, "Par bras."),
-            acc("Chest press", deload ? 2 : 3, 10, deload ? 4 : 2),
             acc("Dips", deload ? 2 : 3, 8, deload ? 4 : 2, "Charge = lest ajouté (0 au poids du corps).", "bodyweight"),
+            acc("Arrière d'épaule", 2, 12, 2),
             acc("Curl biceps", 2, 10, 2),
-            acc("Extension triceps", 2, 10, 2),
-            acc("Arrière d'épaule", 3, 12, 2),
           ],
         };
     }

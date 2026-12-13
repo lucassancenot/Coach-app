@@ -53,7 +53,7 @@ export const PHASES: Phase[] = [
     end: "2027-01-03",
     goal: "Monter la force maximale (4 séances de salle jusqu'au 17 déc.) et construire la base de course. Du 18 déc. au 3 janv. à Genève : pas de salle, on avance la base aérobie et on garde la force au poids du corps.",
     rules: [
-      "Exercices de base en vagues : 4×6 → 4×5 → 5×4 → 5×3, charges calculées depuis ton 1RM estimé et le RIR visé. Pic de force la semaine du 14 déc.",
+      "Exercices de base en vagues : 4×6 → 4×5 → 5×4 → 4×3, charges calculées depuis ton 1RM estimé et le RIR visé. Pic de force la semaine du 14 déc.",
       "Séance combinée : sprints et sauts d'abord, charges lourdes ensuite, endurance à la fin. Le fractionné suit le haut du corps, jamais la veille des jambes.",
       "La course monte progressivement depuis tes 2 sorties actuelles pour éviter un pic de charge.",
       "Genève (18 déc. → 3 janv.) : course le matin, poids du corps le soir (2 séances par jour possibles). Vitesse et pliométrie au terrain.",
@@ -162,7 +162,7 @@ function gymS(id: GymId, phase: Phase["id"], week: number, deload: boolean, extr
     gymId: id,
     deload,
     keySession: true,
-    lines: [g.focus, ...(mains.length ? [`Exercices de base : ${mains.join(" · ")}.`] : []), `${g.items.length} exercices, charges calculées dans l'onglet Salle.`, ...extra],
+    lines: [g.focus, ...(mains.length ? [`Exercices de base : ${mains.join(" · ")}.`] : []), `${g.items.length} exercices, charges calculées dans l'onglet Salle.`, "Repos : 2-3 min sur les gros exercices, 60-90 s sur les petits.", ...extra],
   };
 }
 
