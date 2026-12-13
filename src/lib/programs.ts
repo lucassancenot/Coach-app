@@ -50,7 +50,7 @@ function mainWave(phase: PhaseId, week: number, deload: boolean): [number, numbe
     case "force":
       return FORCE_WAVE[Math.max(0, Math.min(week, FORCE_WAVE.length - 1))];
     case "base":
-      return week <= 1 ? [2, 5, 3] : [3, 4, 2];
+      return week === 0 ? [2, 5, 3] : [3, 4, 2]; // reprise après 2 semaines et demie sans salle, puis lourd
     case "dev":
       return [3, 4, 2];
     case "foot":

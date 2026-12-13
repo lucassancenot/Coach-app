@@ -61,12 +61,12 @@ export const PHASES: Phase[] = [
   },
   {
     id: "base",
-    name: "Moteur + chaleur (Singapour)",
+    name: "Gros moteur (Singapour)",
     start: "2027-01-04",
     end: "2027-02-28",
-    goal: "Construire un gros moteur aérobie et s'acclimater à la chaleur. La course monte vite : ~190 min la semaine d'arrivée, ~300 min dès la 3e semaine. Salle : 3 séances, force maintenue lourde.",
+    goal: "Construire un gros moteur aérobie à Singapour. On commence fort : fractionné dès la semaine d'arrivée, ~300 min de course dès le 11 janvier, ~350 fin janvier. Salle : 3 séances, force maintenue lourde.",
     rules: [
-      "Courses pilotées à la FC et au ressenti, jamais à l'allure : à 30 °C et 80 % d'humidité, l'allure chute normalement.",
+      "Courses pilotées à la FC, pas à l'allure : tu cours aussi dur, même si le chrono est plus lent par temps chaud.",
       "Fractionnés et sprints avant 9 h ou après 19 h. Boire 500 ml dans l'heure avant, 400-800 ml/h pendant les sorties > 60 min.",
       "Le volume ajouté est du footing facile en Z2. Pas plus de 3 grosses séances de course par semaine, sprints compris.",
       "Salle : 3×4 à RIR 2 sur les exercices de base. 1 séance lourde par semaine suffit à maintenir la force (Rønnestad 2011).",
@@ -78,11 +78,11 @@ export const PHASES: Phase[] = [
     name: "Répétition des efforts",
     start: "2027-03-01",
     end: "2027-05-09",
-    goal: "Transformer le moteur en capacité à répéter les sprints (profil latéral), sans perdre le volume : ~300 min de course par semaine. Salle : 2 séances.",
+    goal: "Transformer le moteur en capacité à répéter les sprints (profil latéral), sans perdre le volume : ~350 min de course par semaine. Salle : 2 séances.",
     rules: [
       "Les intermittents se règlent sur ta VIFT (test 30-15 IFT).",
       "Sprint à vitesse maximale chaque semaine, avec de plus longs élans : repère 20 m lancés en 2,09 s = 34,5 km/h.",
-      "3 grosses séances : lundi (vitesse), mardi (intermittent), samedi (simulation de match). Le reste est facile.",
+      "3 grosses séances : lundi (vitesse), mardi (intermittent), samedi (sprints répétés). Le reste est facile.",
       "Semaines du 22 mars et du 19 avril = décharge (volume -30 %).",
     ],
   },
@@ -91,10 +91,9 @@ export const PHASES: Phase[] = [
     name: "Développement (Montréal)",
     start: "2027-05-10",
     end: "2027-06-27",
-    goal: "Deuxième bloc de VO2max par temps plus frais et vitesse maximale. Les matchs remplacent la séance du samedi si tu as une équipe.",
+    goal: "Deuxième bloc de VO2max par temps plus frais et vitesse maximale.",
     rules: [
-      "Un match ou un entraînement d'équipe intense remplace une grosse séance de course, il ne s'ajoute pas.",
-      "Pas de séance de jambes lourde à moins de 48 h d'un match.",
+      "3 grosses séances : lundi (vitesse), mardi (4 min à 90-95 % FCmax), samedi (sprints répétés). Le reste est facile.",
       "Semaines du 31 mai et du 21 juin = décharge.",
     ],
   },
@@ -103,7 +102,7 @@ export const PHASES: Phase[] = [
     name: "Préparation intense",
     start: "2027-06-28",
     end: "2027-07-25",
-    goal: "Le bloc le plus dur : sprints répétés et intermittents courts au plus près des exigences d'un match.",
+    goal: "Le bloc le plus dur : sprints répétés et intermittents courts au volume le plus élevé de l'année.",
     rules: [
       "Grosses séances à fond, footings vraiment faciles.",
       "4 semaines de charge, puis affûtage : la fatigue accumulée est voulue, la forme sort ensuite.",
@@ -122,10 +121,9 @@ export const PHASES: Phase[] = [
     name: "Essai et saison",
     start: "2027-08-09",
     end: "2099-12-31",
-    goal: "Entretenir le moteur et la force. Les entraînements d'équipe remplacent les séances de conditionnement.",
+    goal: "Entretenir le moteur et la force.",
     rules: [
-      "Le match ou l'entraînement le plus intense de la semaine compte comme séance clé.",
-      "Pas de séance de jambes lourde à moins de 48 h d'un match.",
+      "À reconstruire autour du calendrier de l'équipe après l'essai.",
     ],
   },
 ];
@@ -210,7 +208,6 @@ function longRun(min: number, ctx: PlanContext): Session {
     lines: [
       `${min} min en Z2 (${z.z2[0]}-${z.z2[1]} bpm). Si la FC dépasse ${z.z2[1]}, ralentis ou marche.`,
       "Objectif : dérive cardiaque < 5 %.",
-      "Si tu as un match ce jour-là, il remplace cette sortie.",
     ],
   };
 }
@@ -295,18 +292,17 @@ function sprint(stage: 0 | 1 | 2 | 3, reps: number, cod = false, extra: string[]
 
 const EASY_END = (min: number) => `Pour finir : ${min} min de footing très facile en Z2.`;
 
-function rsaMatch(sets: number, ctx: PlanContext): Session {
+function rsaEndurance(sets: number, ctx: PlanContext, easy = 35): Session {
   const z = zones(ctx.hrMax);
   return {
     kind: "run",
     key: "run-rsa",
-    title: "Simulation de match (ou match)",
+    title: `Sprints répétés ${sets}×6 + endurance`,
     keySession: true,
     lines: [
       "Échauffement 15 min + gammes + 3 accélérations.",
       `${sets} séries de 6 × 30 m (navette 15 + 15 m), départ toutes les 25 s, 4 min de récup active entre les séries.`,
-      `Puis 25 min en Z2 (${z.z2[0]}-${z.z2[1]} bpm) : courir fatigué, comme en fin de match.`,
-      "Si tu joues un match ce jour-là, il remplace la séance.",
+      `Puis ${easy} min en Z2 (${z.z2[0]}-${z.z2[1]} bpm) : courir sur des jambes fatiguées.`,
     ],
   };
 }
@@ -414,54 +410,42 @@ function phaseGeneva(date: string, ctx: PlanContext): Session[] {
 }
 
 function phaseBase(week: number, day: number, ctx: PlanContext, date: string): Session[] {
-  const z = zones(ctx.hrMax);
-  // Semaine 1 : vol, décalage horaire (7 h depuis Genève) et chaleur. Pas d'intensité (Racinais 2015 : 60-90 min/j d'exposition).
+  // Semaine 1 : vol lundi, reprise complète dès jeudi (choix de l'athlète : démarrer fort).
   if (week === 0) {
-    const heat = (min: number, extra: string[] = []): Session => ({
-      kind: "run",
-      key: "run-z2",
-      title: `Footing chaleur · ${min} min`,
-      durationMin: min,
-      hr: [z.z1[0], z.z2[1] - 5],
-      lines: [
-        ...extra,
-        `${min} min sous ${z.z2[1] - 5} bpm, dehors, tôt le matin. Marche si la FC dépasse.`,
-        "Acclimatation : 60-90 min/jour d'exposition à la chaleur pendant 1 à 2 semaines (consensus Racinais 2015). L'exposition compte plus que la vitesse.",
-      ],
-    });
+    const hiit = helgerud(4, ctx);
     return [
-      [{ kind: "rest", key: "rest", title: "Vol Genève → Singapour", lines: ["Bois beaucoup, marche dans l'avion toutes les 2 h. Cale-toi sur l'heure de Singapour dès l'embarquement."] } as Session],
-      [{ kind: "recovery", key: "recovery", title: "Arrivée · marche 30-45 min dehors", lines: ["Lumière du jour le matin pour recaler l'horloge (7 h de décalage). Pas de sieste > 20 min."] } as Session],
-      [heat(45)],
-      [gymS("hautA", "base", week, false), heat(30, [AFTER])],
-      [heat(55)],
-      [gymS("basA", "base", week, false)],
-      [heat(60)],
+      [{ ...REST, title: "Vol Genève → Singapour", lines: ["Bois beaucoup, marche dans l'avion toutes les 2 h. Cale-toi sur l'heure de Singapour dès l'embarquement."] }],
+      [z2(35, ctx, ["À ton arrivée, dehors, à la lumière du jour (7 h de décalage). Pas de sieste > 20 min."])],
+      [z2(60, ctx, [prevention()])],
+      [sprint(1, 4, false, [FIRST]), gymS("basA", "base", week, false)],
+      [gymS("hautA", "base", week, false), { ...hiit, lines: [AFTER, "Vertiges, frissons ou nausées : arrête-toi et rafraîchis-toi.", ...hiit.lines] }],
+      [longRun(75, ctx)],
+      [REST],
     ][day];
   }
   const deload = week === 5; // semaine du 8 févr.
   const isTestDay = date === "2027-01-21" || date === "2027-02-25";
   const at = <T,>(v: T[]): T => v[week - 1]; // semaines 1 à 7
-  const hiit = at([helgerud(3, ctx), helgerud(4, ctx), helgerud(5, ctx), helgerud(6, ctx, 3), helgerud(3, ctx), helgerud(5, ctx), helgerud(6, ctx)]);
+  const hiit = at([helgerud(4, ctx), helgerud(5, ctx), helgerud(6, ctx, 3), helgerud(6, ctx), helgerud(3, ctx), helgerud(5, ctx), helgerud(6, ctx)]);
   switch (day) {
     case 0:
-      return [sprint(at([0, 0, 1, 1, 1, 1, 2] as const), at([4, 5, 4, 5, 3, 5, 4]), week >= 2, [FIRST]), gymS("basA", "base", week, deload)];
+      return [sprint(at([1, 1, 2, 2, 1, 2, 2] as const), at([5, 5, 4, 5, 3, 5, 5]), true, [FIRST]), gymS("basA", "base", week, deload)];
     case 1:
       return [gymS("hautA", "base", week, deload), { ...hiit, lines: [AFTER, ...hiit.lines] }];
     case 2:
-      return [z2(at([60, 60, 65, 70, 45, 70, 75]), ctx, [prevention()])];
+      return [z2(at([65, 70, 75, 80, 45, 80, 80]), ctx, [prevention()])];
     case 3:
       return isTestDay
         ? [test3015(), gymS("basB", "base", week, true, ["Après le test, dans la même séance : version allégée, saute la pliométrie."])]
-        : [gymS("basB", "base", week, deload), z2(at([25, 0, 35, 35, 20, 35, 0]), ctx, [AFTER])];
+        : [gymS("basB", "base", week, deload), z2(at([35, 0, 40, 40, 20, 40, 0]), ctx, [AFTER])];
     case 4: {
-      if (week <= 2) return [z2(at([50, 60, 0, 0, 0, 0, 0]), ctx, ["4 accélérations progressives de 20 s à la fin."])];
-      // Sprints répétés dès février : point faible principal, introduits à petite dose.
-      const it = intermittent(at([0, 0, 2, 2, 2, 3, 3]), at([0, 0, 8, 8, 6, 6, 7]), ctx, "15/15", week === 4 || week >= 6 ? 1 : 0);
+      if (week === 2) return [z2(70, ctx, ["4 accélérations progressives de 20 s à la fin."])];
+      // Sprints répétés dès fin janvier : point faible principal, introduits à petite dose.
+      const it = intermittent(at([2, 0, 3, 3, 2, 3, 3]), at([8, 0, 7, 8, 6, 8, 8]), ctx, "15/15", week === 1 || deload ? 0 : 1);
       return [deload ? it : { ...it, lines: [...it.lines, EASY_END(15)] }];
     }
     case 5:
-      return [longRun(at([70, 75, 80, 85, 55, 90, 90]), ctx)];
+      return [longRun(at([80, 85, 90, 90, 60, 90, 90]), ctx)];
     default:
       return [REST];
   }
@@ -484,13 +468,13 @@ function intenseWeek(phase: "foot" | "dev" | "prepa", week: number, day: number,
     case 1:
       return [d ? w.mid : { ...w.mid, lines: [...w.mid.lines, EASY_END(15)] }];
     case 2:
-      return [gymS("hautA", phase, week, d), z2(d ? 25 : 40, ctx, [AFTER, prevention()])];
+      return [gymS("hautA", phase, week, d), z2(d ? 30 : 50, ctx, [AFTER])];
     case 3:
-      return isTestDay ? [test3015()] : [z2(d ? 45 : 75, ctx, ["4 lignes droites de 80 m à la fin."])];
+      return isTestDay ? [test3015()] : [z2(d ? 50 : 90, ctx, ["4 lignes droites de 80 m à la fin."])];
     case 4:
-      return [z2(d ? 25 : 45, ctx, ["Vraiment facile : la séance de samedi est la plus dure de la semaine. Si tu as un match demain, 20 min suffisent."])];
+      return [z2(d ? 30 : 60, ctx, ["Vraiment facile, en bas de la zone : la séance de samedi est la plus dure de la semaine.", prevention()])];
     case 5: {
-      const m = rsaMatch(w.rsa, ctx);
+      const m = rsaEndurance(w.rsa, ctx, d ? 25 : 35);
       return [{ ...m, lines: [...m.lines, `Avant les sprints répétés : 3 × 20 m lancés + pliométrie ~${d ? 20 : 40} contacts (sauts groupés, bonds, hops).`] }];
     }
     default:
@@ -550,7 +534,7 @@ function phaseAffutage(week: number, day: number, ctx: PlanContext): Session[] {
       [gymS("hautA", "affutage", week, false), z2(30, ctx, [AFTER])],
       [test3015()],
       [z2(25, ctx)],
-      [rsaMatch(2, ctx)],
+      [rsaEndurance(2, ctx)],
       [REST],
     ][day];
   }
@@ -567,12 +551,12 @@ function phaseAffutage(week: number, day: number, ctx: PlanContext): Session[] {
 
 function phaseSaison(day: number, ctx: PlanContext): Session[] {
   return [
-    [sprint(2, 4, false, [FIRST]), gymS("basA", "saison", 0, false, ["Pas à moins de 48 h d'un match."])],
+    [sprint(2, 4, false, [FIRST]), gymS("basA", "saison", 0, false)],
     [intermittent(2, 8, ctx, "15/15", 1)],
     [gymS("hautA", "saison", 0, false), z2(30, ctx, [AFTER, prevention()])],
-    [sprint(2, 3, true, ["2 jours avant le match : la meilleure fenêtre pour sprinter (Buchheit 2023)."])],
-    [{ ...REST, lines: ["Veille de match : repos ou 20 min très facile."] }],
-    [{ ...rsaMatch(2, ctx), title: "Match (ou simulation de match)" }],
+    [sprint(2, 3, true, [])],
+    [{ ...REST, lines: ["Repos complet."] }],
+    [rsaEndurance(2, ctx)],
     [REST],
   ][day];
 }
@@ -623,9 +607,9 @@ export function shortLabel(s: Session): string {
     case "run-1515":
       return /30\/30/.test(s.title) ? "30/30" : /10\/20/.test(s.title) ? "10/20" : "15/15";
     case "run-rsa":
-      return "Match";
+      return "6×30 m";
     case "run-sprint":
-      return s.title.startsWith("Rappel") ? "Vitesse+plio" : "Vitesse";
+      return "Sprint";
     case "test-3015":
       return "Test IFT";
     case "run-z1":
