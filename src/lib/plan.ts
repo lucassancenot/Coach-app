@@ -55,7 +55,7 @@ export const PHASES: Phase[] = [
     rules: [
       "Exercices de base en vagues : 4×6 → 4×5 → 5×4 → 4×3, charges calculées depuis ton 1RM estimé et le RIR visé. Pic de force la semaine du 14 déc.",
       "Séance combinée : sprints et sauts d'abord, charges lourdes ensuite, endurance à la fin. Le fractionné suit le haut du corps, jamais la veille des jambes.",
-      "La course monte progressivement depuis tes 2 sorties actuelles pour éviter un pic de charge.",
+      "La course monte vite dès le 14 déc. : ~250 min, puis ~300 min par semaine à Genève. Un seul jour de repos par semaine (18 déc., 25 déc., 1er janv.).",
       "Genève (18 déc. → 3 janv.) : course le matin, poids du corps le soir (2 séances par jour possibles). Vitesse et pliométrie au terrain.",
     ],
   },
@@ -353,9 +353,11 @@ function phaseForce(week: number, day: number, ctx: PlanContext): Session[] {
     case 1:
       return [gymS("hautA", "force", week, deload), withNote(hiit, AFTER)];
     case 2:
+      // Semaine du 14 déc. : le vol de vendredi sert de jour de repos.
+      if (week === 4) return [z2(50, ctx, ["Vraiment facile, en bas de la zone : jambes lourdes demain."])];
       return [{ ...REST, lines: ["Repos (études). 48 h entre le fractionné et la séance de jambes de jeudi."] }];
     case 3:
-      return [gymS("basB", "force", week, deload)];
+      return week === 4 ? [gymS("basB", "force", week, deload), z2(30, ctx, [AFTER])] : [gymS("basB", "force", week, deload)];
     case 4:
       return [gymS("hautB", "force", week, deload), z2(z2min, ctx, [AFTER, "4 accélérations progressives de 20 s à la fin."])];
     case 5:
@@ -389,22 +391,22 @@ function phaseGeneva(date: string, ctx: PlanContext): Session[] {
   const withLines = (s: Session, ...lines: string[]): Session => ({ ...s, lines: [...s.lines, ...lines] });
   const plan: Record<string, Session[]> = {
     "2026-12-18": [{ kind: "rest", key: "rest", title: "Vol Montréal → Genève", lines: ["Bois beaucoup, marche dans l'avion toutes les 2 h. Cale-toi sur l'heure de Genève (+6 h) dès l'embarquement."] }],
-    "2026-12-19": [z2(45, ctx, ["Dehors, à la lumière du jour : ça recale ton horloge.", "6 accélérations progressives de 20 s à la fin."])],
-    "2026-12-20": [{ ...REST, lines: ["Repos. Le bloc de Genève commence demain."] }],
+    "2026-12-19": [z2(50, ctx, ["Dehors, à la lumière du jour : ça recale ton horloge.", "6 accélérations progressives de 20 s à la fin."]), pdc("pdcHaut")],
+    "2026-12-20": [longRun(60, ctx)],
     "2026-12-21": [terrain(5, 50), pdc("pdcBas")],
-    "2026-12-22": [helgerud(4, ctx), pdc("pdcHaut")],
+    "2026-12-22": [helgerud(5, ctx), pdc("pdcHaut")],
     "2026-12-23": [z2(45, ctx, ["4 accélérations progressives de 20 s à la fin."], "Footing Z2 · 45 min")],
-    "2026-12-24": [withLines(test3015(), "Premier test : il sert de point de départ et règle tous tes intermittents. 48 h après le 4×4, donc footing vraiment facile la veille (pas de ballon intense).", "Terrain gelé ou glissant : reporte au 26 déc. et fais la sortie longue le 24."), pdc("pdcBas", true)],
+    "2026-12-24": [withLines(test3015(), "Premier test : il sert de point de départ et règle tous tes intermittents. 48 h après le 4×4, donc footing vraiment facile la veille (pas de ballon intense).", EASY_END(25), "Terrain gelé ou glissant : reporte au 26 déc. et fais la sortie longue le 24."), pdc("pdcBas", true)],
     "2026-12-25": [{ ...REST, lines: ["Noël : repos complet."] }],
-    "2026-12-26": [longRun(60, ctx), pdc("pdcHaut")],
-    "2026-12-27": [{ kind: "recovery", key: "run-z1", title: "Récup · 30 min Z1 + mobilité (optionnel)", lines: ["30 min très facile ou marche rapide, puis 10 min de mobilité hanches et chevilles. Saute-la si tu es fatigué."] }],
+    "2026-12-26": [longRun(75, ctx), pdc("pdcHaut")],
+    "2026-12-27": [z2(60, ctx, [prevention()])],
     "2026-12-28": [terrain(6, 60, ["2 × 30 m en navette 15 + 15 m à fond pour finir, 3 min de récup."]), pdc("pdcBas")],
-    "2026-12-29": [withLines(helgerud(5, ctx), HEAT), pdc("pdcHaut")],
-    "2026-12-30": [z2(50, ctx, [prevention(), HEAT])],
-    "2026-12-31": [withLines(intermittent(3, 7, ctx, "15/15"), HEAT), pdc("pdcBas", true)],
+    "2026-12-29": [withLines(helgerud(6, ctx), HEAT), pdc("pdcHaut")],
+    "2026-12-30": [z2(65, ctx, [prevention(), HEAT])],
+    "2026-12-31": [withLines(intermittent(3, 8, ctx, "15/15", 1), HEAT), pdc("pdcBas")],
     "2027-01-01": [{ ...REST, lines: ["Repos complet."] }],
-    "2027-01-02": [withLines(longRun(60, ctx), HEAT), pdc("pdcHaut", true)],
-    "2027-01-03": [z2(25, ctx, ["Veille du vol : très facile, 4 lignes droites à la fin.", HEAT], "Footing léger · 25 min")],
+    "2027-01-02": [withLines(longRun(80, ctx), HEAT), pdc("pdcHaut", true)],
+    "2027-01-03": [z2(30, ctx, ["Veille du vol : très facile, 4 lignes droites à la fin.", HEAT], "Footing léger · 30 min")],
   };
   return plan[date] ?? [REST];
 }
