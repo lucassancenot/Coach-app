@@ -28,6 +28,7 @@ const KIND_COLOR: Record<string, string> = {
   run: "var(--run)",
   test: "var(--run)",
   gym: "var(--gym)",
+  cross: "var(--warn)",
   rest: "var(--muted)",
   recovery: "var(--muted)",
 };

@@ -21,7 +21,7 @@
 import { addDays, daysBetween, mondayOf, weekday } from "./dates";
 import { gymSession, type GymId } from "./programs";
 
-export type SessionKind = "run" | "gym" | "test" | "rest" | "recovery";
+export type SessionKind = "run" | "cross" | "gym" | "test" | "rest" | "recovery";
 
 export interface Session {
   kind: SessionKind;
@@ -68,7 +68,7 @@ export const PHASES: Phase[] = [
     rules: [
       "Courses pilotées à la FC, pas à l'allure : tu cours aussi dur, même si le chrono est plus lent par temps chaud.",
       "Fractionnés et sprints avant 9 h ou après 19 h. Boire 500 ml dans l'heure avant, 400-800 ml/h pendant les sorties > 60 min.",
-      "Le volume ajouté est du footing facile en Z2. Pas plus de 3 grosses séances de course par semaine, sprints compris.",
+      "Le volume ajouté est du footing facile et de l'endurance sans impact (vélo, elliptique, marche en côte). Pas plus de 3 grosses séances de course par semaine, sprints compris.",
       "Salle : 3×4 à RIR 2 sur les exercices de base. 1 séance lourde par semaine suffit à maintenir la force (Rønnestad 2011).",
       "Semaine du 8 févr. = décharge. Douleur qui s'installe, ou charges et chronos qui baissent 2 semaines de suite : reviens à la semaine précédente.",
     ],
@@ -396,7 +396,7 @@ function phaseGeneva(date: string, ctx: PlanContext): Session[] {
     "2026-12-21": [terrain(5, 50), pdc("pdcBas")],
     "2026-12-22": [helgerud(5, ctx), pdc("pdcHaut")],
     "2026-12-23": [z2(45, ctx, ["4 accélérations progressives de 20 s à la fin."], "Footing Z2 · 45 min")],
-    "2026-12-24": [withLines(test3015(), "Premier test : il sert de point de départ et règle tous tes intermittents. 48 h après le 4×4, donc footing vraiment facile la veille (pas de ballon intense).", EASY_END(25), "Terrain gelé ou glissant : reporte au 26 déc. et fais la sortie longue le 24."), pdc("pdcBas", true)],
+    "2026-12-24": [withLines(test3015(), "Premier test : il sert de point de départ et règle tous tes intermittents. 48 h après le 4×4, donc footing vraiment facile la veille.", EASY_END(25), "Terrain gelé ou glissant : reporte au 26 déc. et fais la sortie longue le 24."), pdc("pdcBas", true)],
     "2026-12-25": [{ ...REST, lines: ["Noël : repos complet."] }],
     "2026-12-26": [longRun(75, ctx), pdc("pdcHaut")],
     "2026-12-27": [z2(60, ctx, [prevention()])],
@@ -563,7 +563,50 @@ function phaseSaison(day: number, ctx: PlanContext): Session[] {
   ][day];
 }
 
+/**
+ * Endurance sans impact (vélo, elliptique, marche en côte) ajoutée aux séances du jour : elle monte le volume
+ * aérobie jusqu'à ~12 h/sem sans ajouter de foulées aux tendons. Minutes du lundi au dimanche.
+ */
+function crossMinutes(date: string): number {
+  const geneva: Record<string, number> = { "2026-12-21": 30, "2026-12-27": 30, "2026-12-28": 30, "2026-12-30": 45 };
+  if (date <= GENEVA_END) return geneva[date] ?? 0;
+  if (date === "2027-05-08" || date === "2027-05-09") return 0;
+  const phase = phaseFor(date);
+  const week = Math.floor(daysBetween(mondayOf(phase.start), mondayOf(date)) / 7);
+  const day = weekday(date);
+  if (phase.id === "base") {
+    const full = [30, 0, 45, 30, 45, 30, 0];
+    return [[0, 0, 30, 0, 0, 0, 0], [30, 0, 45, 0, 30, 0, 0], [30, 0, 45, 0, 45, 0, 0], full, full, [0, 0, 40, 0, 0, 0, 0], full, [30, 0, 45, 0, 45, 30, 0]][week][day];
+  }
+  if (phase.id === "foot" || phase.id === "dev" || phase.id === "prepa") {
+    const deload = (phase.id === "foot" && (week === 3 || week === 7)) || (phase.id === "dev" && (week === 3 || week === 6));
+    return (deload ? [0, 0, 30, 0, 30, 0, 0] : [45, 30, 45, 30, 45, 30, 0])[day];
+  }
+  return 0;
+}
+
+function cross(min: number, ctx: PlanContext): Session {
+  const p = (x: number) => Math.round(ctx.hrMax * x);
+  return {
+    kind: "cross",
+    key: "cross",
+    title: `Endurance sans impact · ${min} min`,
+    durationMin: min,
+    hr: [p(0.62), p(0.75)],
+    lines: [
+      `Juste après, dans la même séance : ${min} min de vélo, elliptique ou marche rapide en côte (tapis incliné ou dehors).`,
+      "Facile du début à la fin : ça ajoute du volume pour le moteur sans ajouter de chocs. C'est la première chose à retirer si tu es fatigué ou en retard.",
+    ],
+  };
+}
+
 export function sessionsFor(date: string, ctx: PlanContext): Session[] {
+  const sessions = mainSessions(date, ctx);
+  const min = crossMinutes(date);
+  return min ? [...sessions, cross(min, ctx)] : sessions;
+}
+
+function mainSessions(date: string, ctx: PlanContext): Session[] {
   const phase = phaseFor(date);
   const week = Math.floor(daysBetween(mondayOf(phase.start), mondayOf(date)) / 7);
   const day = weekday(date);
@@ -600,6 +643,8 @@ export function gymSessionFor(date: string, ctx: PlanContext) {
 export function shortLabel(s: Session): string {
   if (s.kind === "gym") return (s.template ?? "Salle").split(" · ")[0].replace("Upper", "Haut").replace("Lower", "Bas");
   switch (s.key) {
+    case "cross":
+      return `Vélo ${s.durationMin}′`;
     case "run-z2":
       return s.durationMin ? `Z2 ${s.durationMin}′` : "Z2";
     case "run-long":

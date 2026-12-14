@@ -19,7 +19,7 @@ const PHASE_COLOR: Record<string, string> = {
   affutage: "var(--warn)",
   saison: "var(--good)",
 };
-const KIND_COLOR: Record<string, string> = { run: "var(--run)", test: "var(--run)", gym: "var(--gym)" };
+const KIND_COLOR: Record<string, string> = { run: "var(--run)", test: "var(--run)", gym: "var(--gym)", cross: "var(--warn)" };
 
 function monthStart(m: string) {
   return `${m}-01`;
@@ -159,6 +159,9 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
           </span>
           <span>
             <b style={{ color: "var(--gym)" }}>■</b> Salle
+          </span>
+          <span>
+            <b style={{ color: "var(--warn)" }}>■</b> Sans impact
           </span>
           <span>✓ fait · <s>barré</s> manqué</span>
           <span>● Google Agenda</span>

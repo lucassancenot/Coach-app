@@ -4,6 +4,9 @@ import type { Session } from "./plan";
 
 const CONDITIONING = new Set(["run-z2", "run-long", "run-1515", "run-hiit", "run-rsa"]);
 
+/** Types Strava comptés comme endurance sans impact. */
+const CROSS = /Ride|Elliptical|Walk|Hike|Swim|Rowing|StairStepper|Workout/;
+
 export function isFootball(type: string): boolean {
   return type === "Soccer" || type === "Football" || type === "Futsal";
 }
@@ -17,6 +20,7 @@ export function isDone(s: Session, date: string, acts: Activity[], workouts: Wor
   // Le ballon (match, jeu réduit) remplace les séances de conditionnement du jour.
   const football = sameDay.some((a) => isFootball(a.type) && a.movingTime >= 40 * 60);
   if (football && CONDITIONING.has(s.key)) return true;
+  if (s.kind === "cross") return sameDay.some((a) => CROSS.test(a.type));
   if (s.kind === "run" || s.kind === "test" || s.key === "run-z1") return sameDay.some((a) => a.type.includes("Run"));
   return false;
 }
