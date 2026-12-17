@@ -2,6 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { analyze, compare, describe } from "./runs";
 import { addDays, formatDuration, formatPace, prettyDate, PEAK, daysBetween, today } from "./dates";
 import { acwr, e1rm, intensityDistribution, trimpFromAverage } from "./metrics";
 import { gymSessionFor, phaseWeek, weekPlan, zones } from "./plan";
@@ -32,6 +33,8 @@ Fond :
 - Il supporte et demande une charge élevée (jusqu'à ~14 h/sem ; le volume au-delà de ~6 h de course se fait sans impact : vélo, elliptique, marche en côte) : il veut démarrer fort dès janvier et ne veut pas que la chaleur allège le plan. Ne sois pas timide sur le volume, mais garde un jour de repos par semaine, une décharge toutes les 3-4 semaines et 3 grosses séances de course par semaine au maximum.
 - Semaine trop chargée (examens) et s'il le demande : 3 séances de 45 min (force corps entier, fractionné court, footing avec sprints). En voyage : 25 min sans matériel (squats une jambe, pompes, gainage, 6 × 10 s de course rapide).
 - Si une activité Strava de type Soccer intense apparaît, elle compte dans la charge et remplace la grosse séance de course du jour. Après un match ou du jeu intense : pas de jambes lourdes ni de fractionné dans les 24 h, et décale ce qui doit l'être.
+- Analyse de course : chaque course a une ligne « analyse » (type de séance reconnu, efforts tour par tour, comparaison avec la dernière séance comparable). Appuie-toi dessus, ne compare jamais un footing à une séance de sprints ou de fractionné, et ne compare la vitesse des footings qu'au même type de parcours (plat, vallonné, intérieur). Écart < 3 % (GPS) ou < 5 % (mode intérieur, accéléromètre) = bruit de mesure, pas un progrès.
+- Salle : lis toujours les « commentaires de l'athlète » avant de juger une charge. Ils expliquent souvent un écart (autre machine, ordre changé, douleur, manque de place). Un exercice suivi d'une variante entre parenthèses, ex. « Rowing (machine horizontale) », a son propre historique : ne compare pas ses charges à celles de l'exercice de base.
 - Principes : séances combinées dans l'ordre sprints/sauts → charges lourdes → endurance (Schumann 2022 : pas d'interférence sur force/hypertrophie, un peu sur l'explosivité) ; pas de fractionné la veille des jambes ; ne propose pas de doubles séances, sauf à Genève (18 déc. → 3 janv.) où il a le temps : course le matin, poids du corps le soir ; vitesse > 95 % Vmax chaque semaine (Buchheit 2023) ; fractionnés réglés sur la VIFT ; 1 séance lourde/sem suffit à maintenir la force (Rønnestad 2011) ; décharge 1 semaine sur 4.`;
 
 /** Résumé compact des données, injecté dans chaque requête. */
@@ -56,11 +59,14 @@ export async function buildContext(): Promise<string> {
       .map((day) => `  ${prettyDate(day.date)} : ${day.sessions.map((s) => s.title).join(" + ")}`)
       .join("\n");
 
+  const runItems = acts.filter((a) => a.type.includes("Run")).map((r) => ({ r, a: analyze(r, ctx) }));
+  const runText = new Map(runItems.map((x) => [x.r.id, describe(x.r, x.a, compare(x, runItems))]));
   const actLines = acts
     .slice(0, 20)
     .map((a) => {
+      const detail = runText.get(a.id);
       const zs = a.zoneSeconds ? (JSON.parse(a.zoneSeconds) as number[]).map((s) => Math.round(s / 60)).join("/") : "n/d";
-      return `  ${a.startDate.slice(0, 10)} ${a.type} « ${a.name} » ${(a.distance / 1000).toFixed(1)} km, ${formatDuration(a.movingTime)}, ${formatPace(a.avgSpeed)}, FC moy ${a.avgHr ?? "n/d"} / max ${a.maxHr ?? "n/d"}, min par zone Z1-Z5 ${zs}, dérive ${a.decoupling ?? "n/d"} %, TRIMP ${a.trimp ?? "n/d"}`;
+      return `  ${a.startDate.slice(0, 10)} ${a.type} « ${a.name} » ${(a.distance / 1000).toFixed(1)} km, ${formatDuration(a.movingTime)}, ${formatPace(a.avgSpeed)}, FC moy ${a.avgHr ?? "n/d"} / max ${a.maxHr ?? "n/d"}, min par zone Z1-Z5 ${zs}, dérive ${a.decoupling ?? "n/d"} %, TRIMP ${a.trimp ?? "n/d"}${detail ? `\n      analyse : ${detail}` : ""}`;
     })
     .join("\n");
 
@@ -68,13 +74,16 @@ export async function buildContext(): Promise<string> {
     .slice(0, 10)
     .map((w) => {
       const byEx = new Map<string, string[]>();
+      const exNotes: string[] = [];
       for (const s of w.sets) {
+        if (s.note) exNotes.push(`${s.exercise} : ${s.note}`);
         const arr = byEx.get(s.exercise) ?? [];
         arr.push(`${fromKg(s.weight, unit)}×${s.reps}${s.rir != null ? `@RIR${s.rir}` : ""}`);
         byEx.set(s.exercise, arr);
       }
       const ex = [...byEx].map(([k, v]) => `${k} ${v.join(", ")}`).join(" | ");
-      return `  ${w.date} ${w.templateName ?? "Séance"}${w.sessionRpe ? ` (RPE séance ${w.sessionRpe})` : ""} : ${ex}`;
+      const comments = [w.notes, ...exNotes].filter(Boolean).join(" · ");
+      return `  ${w.date} ${w.templateName ?? "Séance"}${w.sessionRpe ? ` (RPE séance ${w.sessionRpe})` : ""} : ${ex}${comments ? `\n      commentaires de l'athlète : ${comments}` : ""}`;
     })
     .join("\n");
 
@@ -153,7 +162,7 @@ export async function activityFeedback(activityId: number): Promise<string | nul
   const text = await ask([
     {
       role: "user",
-      content: `Nouvelle activité synchronisée : « ${a.name} » du ${a.startDate.slice(0, 10)}. Compare-la à la séance prévue ce jour-là dans le plan. En 3 à 5 lignes : conforme ou pas (zones, durée, dérive), ce que ça dit de ma forme, et l'ajustement concret pour la prochaine séance s'il y en a un. Si c'est conforme et qu'il n'y a rien à changer, une seule phrase suffit.`,
+      content: `Nouvelle activité synchronisée : « ${a.name} » du ${a.startDate.slice(0, 10)}. Compare-la à la séance prévue ce jour-là dans le plan, en t'appuyant sur sa ligne « analyse » (efforts tour par tour, comparaison avec la dernière séance du même type). En 3 à 6 lignes : ce que vaut la séance (intensité atteinte ou pas, régularité des efforts), si je progresse sur ce type de séance (en tenant compte de la marge d'erreur), et l'ajustement concret pour la prochaine s'il y en a un. Si c'est conforme et qu'il n'y a rien à changer, une seule phrase suffit.`,
     },
   ]);
   await db.update(schema.activities).set({ coachNote: text }).where(eq(schema.activities.id, activityId));
@@ -168,7 +177,7 @@ export async function workoutFeedback(workoutId: number): Promise<string | null>
   const text = await ask([
     {
       role: "user",
-      content: `Je viens d'enregistrer ma séance « ${w.templateName} » du ${w.date}. Compare avec mes séances précédentes du même modèle. En 2 à 4 lignes : progression ou pas, et les charges exactes à viser la prochaine fois pour chaque exercice de base. Si rien à signaler, une phrase.`,
+      content: `Je viens d'enregistrer ma séance « ${w.templateName} » du ${w.date}. Compare avec mes séances précédentes du même modèle, en tenant compte de mes commentaires (séance et exercices) et des variantes. En 2 à 4 lignes : progression ou pas, et les charges exactes à viser la prochaine fois pour chaque exercice de base. Si rien à signaler, une phrase.`,
     },
   ]);
   await db.update(schema.workouts).set({ coachNote: text }).where(eq(schema.workouts.id, workoutId));

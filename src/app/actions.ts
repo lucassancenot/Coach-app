@@ -17,6 +17,7 @@ export interface SetInput {
   weight: number;
   reps: number;
   rir: number | null;
+  note?: string | null; // commentaire sur l'exercice (envoyé sur sa 1re série)
 }
 
 export async function saveWorkout(input: {
@@ -45,7 +46,7 @@ export async function saveWorkout(input: {
     valid.map((s) => {
       const i = (counters.get(s.exercise) ?? 0) + 1;
       counters.set(s.exercise, i);
-      return { workoutId: w.id, exercise: s.exercise, setIndex: i, weight: s.weight, reps: s.reps, rir: s.rir };
+      return { workoutId: w.id, exercise: s.exercise, setIndex: i, weight: s.weight, reps: s.reps, rir: s.rir, note: s.note?.trim() || null };
     }),
   );
   after(async () => {

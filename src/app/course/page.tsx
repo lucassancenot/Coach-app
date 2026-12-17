@@ -3,10 +3,11 @@ import { aiEnabled } from "@/lib/coach";
 import { getActivities, getAthlete, getTests } from "@/lib/data";
 import { addDays, formatDuration, formatPace, mondayOf, prettyDate, today } from "@/lib/dates";
 import { banister, intensityDistribution, trimpFromAverage } from "@/lib/metrics";
-import { zones } from "@/lib/plan";
+
 import { addTest, requestActivityFeedback } from "@/app/actions";
 import { BarSeries } from "@/components/charts";
-import { FitnessChart, TimeSeries, ZoneWeeks } from "@/components/interactive";
+import { FitnessChart, ProgressChart, ZoneWeeks } from "@/components/interactive";
+import { analyze, compare, KIND_LABEL, progressSeries } from "@/lib/runs";
 import SyncButton from "@/components/SyncButton";
 import { CoachNote, PageTitle, Stat, ZoneBar } from "@/components/ui";
 
@@ -17,7 +18,6 @@ export default async function CoursePage() {
   const [athlete, acts, tests] = await Promise.all([getAthlete(), getActivities(120), getTests()]);
   const now = today();
   const runs = acts.filter((a) => a.type.includes("Run"));
-  const z = zones(athlete.hrMax);
 
   // Km par semaine sur 12 semaines
   const weeks = Array.from({ length: 12 }, (_, i) => addDays(mondayOf(now), -7 * (11 - i)));
@@ -26,16 +26,11 @@ export default async function CoursePage() {
     value: Math.round(runs.filter((r) => r.startDate.slice(0, 10) >= w && r.startDate.slice(0, 10) < addDays(w, 7)).reduce((s, r) => s + r.distance, 0) / 100) / 10,
   }));
 
-  // Vitesse sur les footings faits en Z2 (FC moyenne dans la zone) : le meilleur indicateur de progrès aérobie
-  const z2Runs = runs
-    .filter((r) => r.avgHr && r.avgSpeed && r.avgHr >= z.z2[0] && r.avgHr <= z.z2[1] && r.movingTime >= 1500)
-    .slice(0, 20)
-    .reverse();
-  const efficiency = z2Runs.map((r) => ({
-    date: r.startDate.slice(0, 10),
-    value: Math.round((r.avgSpeed! * 3.6) * 10) / 10,
-    info: `FC moy ${Math.round(r.avgHr!)} · ${(r.distance / 1000).toFixed(1)} km`,
-  }));
+  // Analyse par séance : type, efforts (tours), comparaison avec la dernière séance du même type.
+  const ctx = { hrMax: athlete.hrMax, vift: athlete.vift };
+  const analyzed = runs.map((r) => ({ r, a: analyze(r, ctx) }));
+  const byId = new Map(analyzed.map((x) => [x.r.id, { ...x, cmp: compare(x, analyzed) }]));
+  const prog = progressSeries(analyzed);
 
   // Forme / fatigue (Banister) sur 6 mois, à partir du TRIMP de toutes les activités cardio.
   const loads = acts.map((a) => ({ date: a.startDate, load: a.trimp ?? trimpFromAverage(a.avgHr, a.movingTime, athlete.hrMax) }));
@@ -84,10 +79,40 @@ export default async function CoursePage() {
         <BarSeries data={kmPerWeek} color="var(--run)" unit="km" />
       </section>
 
-      <section className="card mb-4">
-        <p className="label">Vitesse en footing Z2 ({z.z2[0]}-{z.z2[1]} bpm)</p>
-        <p className="mb-1 text-xs text-muted">Plus vite à FC égale = moteur aérobie qui progresse. À Singapour, attends-toi à une baisse les 2 premières semaines (chaleur).</p>
-        <TimeSeries data={efficiency} color="var(--run)" unit="km/h" label="Vitesse en Z2" />
+      <section className="card mb-4 space-y-4">
+        <div>
+          <p className="label">Progression · fractionnés longs</p>
+          <p className="mb-1 text-xs text-muted">Vitesse moyenne des efforts (trait plein) et FC moyenne (pointillés). Progrès = la vitesse monte sans que la FC monte. Écart de moins de 3-5 % = marge d&apos;erreur de la montre.</p>
+          <ProgressChart data={prog.hiit} unit="km/h" color="var(--run)" label="Vitesse des efforts" />
+        </div>
+        <div>
+          <p className="label">Progression · footings et sorties longues</p>
+          <p className="mb-1 text-xs text-muted">Mètres parcourus par battement cardiaque : plus c&apos;est haut, plus le moteur est efficace. Les séances de sprints et de fractionné sont exclues, et chaque type de parcours a sa courbe.</p>
+          {prog.footingHilly.length > 0 && (
+            <>
+              <p className="mt-2 text-xs font-semibold text-text-2">Ta boucle vallonnée</p>
+              <ProgressChart data={prog.footingHilly} unit="m/battement" color="var(--z2)" label="Efficacité" />
+            </>
+          )}
+          {prog.footingFlat.length > 0 && (
+            <>
+              <p className="mt-2 text-xs font-semibold text-text-2">Dehors, sur le plat</p>
+              <ProgressChart data={prog.footingFlat} unit="m/battement" color="var(--z3)" label="Efficacité" />
+            </>
+          )}
+          {prog.footingIndoor.length > 0 && (
+            <>
+              <p className="mt-2 text-xs font-semibold text-text-2">En intérieur (tapis, piste couverte)</p>
+              <ProgressChart data={prog.footingIndoor} unit="m/battement" color="var(--z4)" label="Efficacité" />
+            </>
+          )}
+          {!prog.footingHilly.length && !prog.footingFlat.length && !prog.footingIndoor.length && <ProgressChart data={[]} unit="" color="" label="" />}
+        </div>
+        <div>
+          <p className="label">Progression · intermittents et sprints répétés</p>
+          <p className="mb-1 text-xs text-muted">FC moyenne des séries : à format égal, plus basse = tu encaisses mieux.</p>
+          <ProgressChart data={prog.inter} unit="bpm" color="var(--warn)" label="FC des séries" showHr={false} />
+        </div>
       </section>
 
       <section className="card mb-4">
@@ -117,7 +142,7 @@ export default async function CoursePage() {
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="text-xs text-muted">
-                  {prettyDate(a.startDate.slice(0, 10))} · {a.type}
+                  {prettyDate(a.startDate.slice(0, 10))} · {byId.get(a.id) ? `${KIND_LABEL[byId.get(a.id)!.a.kind]} · ${byId.get(a.id)!.a.where}` : a.type}
                 </p>
                 <h3 className="font-semibold">{a.name}</h3>
               </div>
@@ -146,11 +171,64 @@ export default async function CoursePage() {
                 <ZoneBar zoneSeconds={JSON.parse(a.zoneSeconds)} />
               </div>
             )}
-            {a.decoupling != null && (
-              <p className={`mt-2 text-xs ${a.decoupling > 5 ? "text-warn" : "text-muted"}`}>
-                {a.decoupling > 5 ? "▲ " : ""}Dérive cardiaque {a.decoupling} %{a.decoupling > 5 ? " (> 5 %)" : ""}
-              </p>
-            )}
+            {(() => {
+              const x = byId.get(a.id);
+              if (!x) return null;
+              const { a: an, cmp } = x;
+              return (
+                <div className="mt-3 space-y-2 text-sm">
+                  {an.efforts.length > 0 && (
+                    <table className="w-full text-xs tabular-nums">
+                      <thead className="text-muted">
+                        <tr>
+                          <th className="text-left font-normal">{an.effortLabel}</th>
+                          <th className="text-right font-normal">Durée</th>
+                          <th className="text-right font-normal">Distance</th>
+                          <th className="text-right font-normal">km/h</th>
+                          <th className="text-right font-normal">FC moy</th>
+                          <th className="text-right font-normal">FC max</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {an.efforts.map((e, i) => (
+                          <tr key={i}>
+                            <td>{i + 1}</td>
+                            <td className="text-right">{formatDuration(e.t)}</td>
+                            <td className="text-right">{e.d} m</td>
+                            <td className="text-right">{e.v}</td>
+                            <td className={`text-right ${an.hrTarget && e.hr != null && e.hr >= an.hrTarget[0] ? "text-good" : ""}`}>{e.hr ?? "–"}</td>
+                            <td className={`text-right ${an.hrTarget && e.mx != null && e.mx >= an.hrTarget[0] ? "text-good" : ""}`}>{e.mx ?? "–"}</td>
+                          </tr>
+                        ))}
+                        {an.efforts.length > 1 && an.meanSpeed != null && (
+                          <tr className="border-t border-border font-semibold">
+                            <td>Moy.</td>
+                            <td />
+                            <td className="text-right">{an.meanDist} m</td>
+                            <td className="text-right">{an.meanSpeed}</td>
+                            <td className="text-right">{an.meanHr ?? "–"}</td>
+                            <td />
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  )}
+                  <ul className="space-y-1 text-xs text-text-2">
+                    {an.notes.map((n, i) => (
+                      <li key={i}>• {n}</li>
+                    ))}
+                  </ul>
+                  {cmp && (
+                    <div className="rounded-lg bg-surface-2 p-2 text-xs">
+                      <p className="mb-1 text-muted">Comparé à ta séance du {prettyDate(cmp.previousDate)}</p>
+                      {cmp.lines.map((l, i) => (
+                        <p key={i}>{l}</p>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
             {a.coachNote ? (
               <CoachNote text={a.coachNote} />
             ) : (

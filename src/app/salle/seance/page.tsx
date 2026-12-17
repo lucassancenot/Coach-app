@@ -5,6 +5,7 @@ import { prettyDate, today } from "@/lib/dates";
 import { gymSessionFor, sessionsFor } from "@/lib/plan";
 import { prescribe, targetFor, type Target } from "@/lib/progression";
 import { asUnit } from "@/lib/units";
+import { variantOf } from "@/lib/programs";
 import WorkoutLogger from "@/components/WorkoutLoggerClient";
 import { PageTitle } from "@/components/ui";
 
@@ -20,7 +21,10 @@ export default async function SeancePage({ searchParams }: { searchParams: Promi
 
   let title: string;
   let focus: string | null = null;
-  let items: (TemplateItem & { target: Target })[];
+  let items: (TemplateItem & { target: Target; variants: { name: string; target: Target }[] })[];
+  // Variantes déjà utilisées pour un exercice, avec leur propre historique (et donc leur propre charge).
+  const known = [...new Set(workouts.flatMap((w) => w.sets.map((s) => s.exercise)))];
+  const variantsOf = (base: string) => known.filter((n) => n.startsWith(`${base} (`) && variantOf(n));
   const date = sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) ? sp.date : null;
 
   if (date || !sp.template) {
@@ -46,6 +50,7 @@ export default async function SeancePage({ searchParams }: { searchParams: Promi
       note: rx.note,
       rir: rx.type === "plyo" ? 0 : rx.rir,
       target: prescribe(rx, workouts, unit, athlete.bodyWeight, now),
+      variants: variantsOf(rx.exercise).map((name) => ({ name, target: prescribe({ ...rx, exercise: name }, workouts, unit, athlete.bodyWeight, now) })),
     }));
   } else {
     const t = templates.find((x) => x.name === sp.template) ?? templates[0];
@@ -53,7 +58,11 @@ export default async function SeancePage({ searchParams }: { searchParams: Promi
     title = t.name;
     const planned = sessionsFor(now, ctx).find((s) => s.template === t.name);
     focus = planned ? planned.lines.join(" ") : "Séance libre (hors programme).";
-    items = t.items.map((item) => ({ ...item, target: targetFor(item, workouts, now, unit) }));
+    items = t.items.map((item) => ({
+      ...item,
+      target: targetFor(item, workouts, now, unit),
+      variants: variantsOf(item.exercise).map((name) => ({ name, target: targetFor({ ...item, exercise: name }, workouts, now, unit) })),
+    }));
   }
 
   return (

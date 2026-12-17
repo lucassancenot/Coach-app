@@ -314,3 +314,45 @@ export function TimeSeries({ data, unit, color, label }: { data: { date: string;
     </div>
   );
 }
+
+/**
+ * Progression d'un type de séance : la mesure principale (trait plein, axe gauche) et la FC
+ * moyenne (pointillés, axe droit), pour voir si on va plus vite à FC égale.
+ */
+export function ProgressChart({
+  data,
+  unit,
+  color,
+  label,
+  showHr = true,
+}: {
+  data: { date: string; value: number; hr: number | null; info?: string }[];
+  unit: string;
+  color: string;
+  label: string;
+  showHr?: boolean;
+}) {
+  if (data.length === 0) return <p className="py-4 text-center text-sm text-muted">Pas encore de séance de ce type avec des tours.</p>;
+  return (
+    <div className="h-44">
+      <ResponsiveContainer width="100%" height="100%">
+        <ComposedChart data={data} margin={{ top: 8, right: showHr ? 0 : 8, left: -4, bottom: 0 }}>
+          <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
+          <XAxis dataKey="date" tickFormatter={dm} {...axis} minTickGap={24} />
+          <YAxis yAxisId="v" {...axis} width={44} domain={["auto", "auto"]} />
+          {showHr && <YAxis yAxisId="hr" orientation="right" {...axis} width={34} domain={["dataMin - 5", "dataMax + 5"]} />}
+          <Tooltip
+            {...tip}
+            labelFormatter={(d) => dm(String(d))}
+            formatter={(v, n, item) => {
+              const info = (item.payload as { info?: string }).info;
+              return n === "hr" ? [`${v} bpm`, "FC moyenne"] : [`${v} ${unit}${info ? ` · ${info}` : ""}`, label];
+            }}
+          />
+          <Line yAxisId="v" type="monotone" dataKey="value" stroke={color} strokeWidth={2} dot={{ r: 4, fill: color, stroke: "var(--surface)", strokeWidth: 2 }} isAnimationActive={false} />
+          {showHr && <Line yAxisId="hr" type="monotone" dataKey="hr" stroke="var(--muted)" strokeDasharray="4 3" strokeWidth={1.5} dot={{ r: 2.5, fill: "var(--muted)", stroke: "var(--muted)" }} isAnimationActive={false} />}
+        </ComposedChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

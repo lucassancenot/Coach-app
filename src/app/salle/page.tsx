@@ -8,7 +8,7 @@ import { gymSessionFor } from "@/lib/plan";
 import { e1rm } from "@/lib/metrics";
 import { deleteWorkout } from "@/app/actions";
 import { MuscleVolume, ProgressExplorer, type LiftPoint } from "@/components/interactive";
-import { MUSCLE, MUSCLE_GROUPS } from "@/lib/programs";
+import { baseExercise, MUSCLE, MUSCLE_GROUPS } from "@/lib/programs";
 import { CoachNote, PageTitle } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -60,7 +60,7 @@ export default async function SallePage({ searchParams }: { searchParams: Promis
     for (const g of MUSCLE_GROUPS) row[g] = 0;
     for (const w of workouts.filter((x) => x.date >= ws && x.date < addDays(ws, 7))) {
       for (const st of w.sets) {
-        const g = MUSCLE[st.exercise];
+        const g = MUSCLE[baseExercise(st.exercise)];
         if (g) row[g] = (row[g] as number) + 1;
       }
     }
@@ -167,6 +167,7 @@ export default async function SallePage({ searchParams }: { searchParams: Promis
                 {[...byEx].map(([ex, ss]) => (
                   <li key={ex}>
                     <span className="text-text">{ex}</span> {ss.map((s) => `${fromKg(s.weight, unit)}×${s.reps}${s.rir != null ? `@${s.rir}` : ""}`).join(", ")}
+                    {ss.find((s) => s.note) && <span className="block text-xs text-muted">↳ {ss.find((s) => s.note)!.note}</span>}
                   </li>
                 ))}
               </ul>

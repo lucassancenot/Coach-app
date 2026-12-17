@@ -32,6 +32,8 @@ export const activities = sqliteTable("activities", {
   decoupling: real("decoupling"), // % dérive Pa:HR (null si non pertinent)
   trimp: real("trimp"), // TRIMP d'Edwards
   coachNote: text("coach_note"),
+  laps: text("laps"), // JSON des tours Strava : [{ d, t, hr, mx, v, elev }]
+  trainer: integer("trainer", { mode: "boolean" }), // tapis (distance estimée par la montre)
 });
 
 export const templates = sqliteTable("templates", {
@@ -60,6 +62,7 @@ export const sets = sqliteTable("sets", {
   weight: real("weight").notNull(), // kg (lest pour les tractions)
   reps: integer("reps").notNull(),
   rir: real("rir"), // répétitions en réserve
+  note: text("note"), // commentaire sur l'exercice (porté par sa 1re série)
 });
 
 export const tests = sqliteTable("tests", {

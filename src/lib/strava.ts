@@ -84,6 +84,8 @@ interface StravaActivity {
   average_speed?: number;
   average_cadence?: number;
   has_heartrate?: boolean;
+  trainer?: boolean;
+  laps?: { distance: number; elapsed_time: number; moving_time: number; average_heartrate?: number; max_heartrate?: number; average_speed: number; total_elevation_gain?: number }[];
 }
 
 interface Streams {
@@ -93,6 +95,18 @@ interface Streams {
 }
 
 const RUN_TYPES = new Set(["Run", "TrailRun", "VirtualRun"]);
+
+/** Tours Strava réduits à l'essentiel (vitesse en km/h). */
+export function compactLaps(laps: NonNullable<StravaActivity["laps"]>) {
+  return laps.map((l) => ({
+    d: Math.round(l.distance),
+    t: l.elapsed_time,
+    hr: l.average_heartrate ? Math.round(l.average_heartrate) : null,
+    mx: l.max_heartrate ?? null,
+    v: Math.round(l.average_speed * 36) / 10,
+    elev: Math.round(l.total_elevation_gain ?? 0),
+  }));
+}
 
 /** Enregistre (ou met à jour) une activité, avec les indicateurs calculés depuis les flux. */
 export async function upsertActivity(a: StravaActivity, hrMax: number): Promise<boolean> {
@@ -112,6 +126,18 @@ export async function upsertActivity(a: StravaActivity, hrMax: number): Promise<
       // flux indisponibles : on garde l'estimation par la FC moyenne
     }
   }
+  // Le résumé de la liste n'a pas les tours : on lit le détail pour les courses.
+  let laps: string | null = null;
+  let trainer = a.trainer ?? null;
+  if (RUN_TYPES.has(type)) {
+    try {
+      const d = a.laps ? a : await get<StravaActivity>(`/activities/${a.id}`);
+      trainer = d.trainer ?? trainer;
+      if (d.laps?.length) laps = JSON.stringify(compactLaps(d.laps));
+    } catch {
+      // détail indisponible : l'analyse se fera sans les tours
+    }
+  }
   const values = {
     id: a.id,
     startDate: a.start_date_local.replace("Z", ""),
@@ -127,6 +153,8 @@ export async function upsertActivity(a: StravaActivity, hrMax: number): Promise<
     zoneSeconds: zs ? JSON.stringify(zs) : null,
     decoupling: dec,
     trimp: Math.round(trimp),
+    laps,
+    trainer,
   };
   const existing = await db.select({ id: schema.activities.id }).from(schema.activities).where(eq(schema.activities.id, a.id));
   if (existing.length) {

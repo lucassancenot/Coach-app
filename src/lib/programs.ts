@@ -265,6 +265,23 @@ export function gymSession(id: GymId, phase: PhaseId, week: number, deload: bool
   };
 }
 
+/** Variante notée entre parenthèses à la fin du nom : « Rowing (machine horizontale) ». */
+const VARIANT = /\s*\(([^()]*)\)\s*$/;
+
+/** Exercice de base, sans la variante. */
+export function baseExercise(name: string): string {
+  return name.replace(VARIANT, "").trim();
+}
+
+export function variantOf(name: string): string | null {
+  return name.match(VARIANT)?.[1]?.trim() || null;
+}
+
+export function withVariant(base: string, variant: string): string {
+  const v = variant.trim().replace(/[()]/g, "");
+  return v ? `${base} (${v})` : base;
+}
+
 /** Groupe musculaire principal de chaque exercice (pour le volume hebdomadaire). */
 export const MUSCLE: Record<string, string> = {
   "Hack squat": "Quadriceps",

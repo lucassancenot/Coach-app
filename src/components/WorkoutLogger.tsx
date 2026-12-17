@@ -5,8 +5,9 @@ import { saveWorkout, type SetInput } from "@/app/actions";
 import type { TemplateItem } from "@/lib/data";
 import type { Target } from "@/lib/progression";
 import { toKg, type Unit } from "@/lib/units";
+import { variantOf, withVariant } from "@/lib/programs";
 
-type Item = TemplateItem & { target: Target };
+type Item = TemplateItem & { target: Target; variants: { name: string; target: Target }[] };
 interface Row {
   weight: string;
   reps: string;
@@ -71,6 +72,9 @@ export default function WorkoutLogger({ templateName, date, items, unit, otherTe
     }
   });
   const [rows, setRows] = useState<Row[][]>(() => (draft?.rows?.length === items.length ? draft.rows : initialRows(items)));
+  // Variante et commentaire par exercice du programme.
+  const [variants, setVariants] = useState<string[]>(() => (draft?.variants?.length === items.length ? draft.variants : items.map(() => "")));
+  const [exNotes, setExNotes] = useState<string[]>(() => (draft?.exNotes?.length === items.length ? draft.exNotes : items.map(() => "")));
   const [extra, setExtra] = useState<{ exercise: string; rows: Row[] }[]>(() => draft?.extra ?? []);
   const [rpe, setRpe] = useState("7");
   const [duration, setDuration] = useState("");
@@ -81,19 +85,19 @@ export default function WorkoutLogger({ templateName, date, items, unit, otherTe
 
   useEffect(() => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ rows, extra }));
+      localStorage.setItem(storageKey, JSON.stringify({ rows, extra, variants, exNotes }));
     } catch {}
-  }, [rows, extra, storageKey]);
+  }, [rows, extra, variants, exNotes, storageKey]);
 
   const update = (i: number, j: number, patch: Partial<Row>) =>
     setRows((r) => r.map((sets, a) => (a === i ? sets.map((s, b) => (b === j ? { ...s, ...patch } : s)) : sets)));
 
   const submit = () => {
-    const collect = (exercise: string, rs: Row[]): SetInput[] =>
+    const collect = (exercise: string, rs: Row[], note = ""): SetInput[] =>
       rs
         .filter((r) => r.done)
-        .map((r) => ({ exercise, weight: toKg(Number(r.weight.replace(",", ".")) || 0, unit), reps: Number(r.reps), rir: r.rir === "" ? null : Number(r.rir) }));
-    const sets = [...items.flatMap((it, i) => collect(it.exercise, rows[i])), ...extra.flatMap((e) => collect(e.exercise.trim(), e.rows))];
+        .map((r, k) => ({ exercise, weight: toKg(Number(r.weight.replace(",", ".")) || 0, unit), reps: Number(r.reps), rir: r.rir === "" ? null : Number(r.rir), note: k === 0 ? note : null }));
+    const sets = [...items.flatMap((it, i) => collect(withVariant(it.exercise, variants[i]), rows[i], exNotes[i])), ...extra.flatMap((e) => collect(e.exercise.trim(), e.rows))];
     if (!sets.length) {
       setError("Coche au moins une série (✓) avant d'enregistrer.");
       return;
@@ -119,7 +123,17 @@ export default function WorkoutLogger({ templateName, date, items, unit, otherTe
 
   return (
     <div className="space-y-3">
-      {items.map((it, i) => (
+      {items.map((it, i) => {
+        const vName = withVariant(it.exercise, variants[i]);
+        const known = it.variants.find((v) => v.name === vName);
+        const target = variants[i].trim() ? known?.target ?? { weight: null, reason: "Nouvelle variante : pas encore d'historique, choisis une charge qui laisse le RIR visé.", last: null } : it.target;
+        const pickVariant = (value: string) => {
+          setVariants((vs) => vs.map((x, a) => (a === i ? value : x)));
+          const t = value.trim() ? it.variants.find((v) => v.name === withVariant(it.exercise, value))?.target : it.target;
+          // Charge proposée de la variante choisie, sur les séries pas encore faites.
+          if (t?.weight != null) setRows((r) => r.map((sets, a) => (a === i ? sets.map((s) => (s.done ? s : { ...s, weight: String(t.weight) })) : sets)));
+        };
+        return (
         <section key={it.exercise} className="card space-y-2">
           <div className="flex items-baseline justify-between gap-2">
             <h3 className="font-semibold">{it.exercise}</h3>
@@ -127,8 +141,30 @@ export default function WorkoutLogger({ templateName, date, items, unit, otherTe
               {it.sets}×{it.repsMin === it.repsMax ? it.repsMax : `${it.repsMin}-${it.repsMax}`}
             </span>
           </div>
-          <p className="text-xs text-gym">{it.target.weight ? `Objectif ${it.target.weight} ${unit} · ` : ""}{it.target.reason}</p>
-          {it.target.last && <p className="text-[11px] text-muted">Dernière fois : {it.target.last}</p>}
+          <p className="text-xs text-gym">{target.weight ? `Objectif ${target.weight} ${unit} · ` : ""}{target.reason}</p>
+          {target.last && <p className="text-[11px] text-muted">Dernière fois{variants[i].trim() ? ` (${variants[i].trim()})` : ""} : {target.last}</p>}
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              className="input !py-1.5 text-xs"
+              list={`variants-${i}`}
+              placeholder="Variante (machine, prise…)"
+              value={variants[i]}
+              onChange={(e) => pickVariant(e.target.value)}
+              aria-label="Variante"
+            />
+            <datalist id={`variants-${i}`}>
+              {it.variants.map((v) => (
+                <option key={v.name} value={variantOf(v.name) ?? ""} />
+              ))}
+            </datalist>
+            <input
+              className="input !py-1.5 text-xs"
+              placeholder="Commentaire"
+              value={exNotes[i]}
+              onChange={(e) => setExNotes((ns) => ns.map((x, a) => (a === i ? e.target.value : x)))}
+              aria-label="Commentaire sur l'exercice"
+            />
+          </div>
           {it.note && <p className="text-[11px] text-muted">{it.note}</p>}
           <Header unit={unit} />
           {rows[i].map((r, j) => (
@@ -138,7 +174,8 @@ export default function WorkoutLogger({ templateName, date, items, unit, otherTe
             + série
           </button>
         </section>
-      ))}
+        );
+      })}
 
       {extra.map((e, k) => (
         <section key={k} className="card space-y-2">

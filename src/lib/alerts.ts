@@ -3,6 +3,7 @@ import { db, schema } from "@/db";
 import { addDays, mondayOf, prettyDate, today } from "./dates";
 import { acwr, e1rm, intensityDistribution, trimpFromAverage } from "./metrics";
 import { phaseFor, sessionsFor, weekPlan } from "./plan";
+import { analyze } from "./runs";
 import { isFootball } from "./progress";
 import { asUnit, fromKg } from "./units";
 import { getActivities, getAthlete, getWorkouts, MAIN_LIFTS } from "./data";
@@ -53,7 +54,10 @@ export async function evaluateAlerts(): Promise<number> {
   }
 
   // 2. Dérive cardiaque sur les footings
+  // Seulement les footings dehors sur le plat : en côte ou en fractionné, la dérive ne veut rien dire.
   for (const r of runs.slice(0, 5)) {
+    const an = analyze(r, ctx);
+    if ((an.kind !== "footing" && an.kind !== "long") || an.where !== "plat") continue;
     if (r.decoupling != null && r.decoupling > 5 && r.startDate >= addDays(now, -7)) {
       out.push({
         key: `decoupling-${r.id}`,
