@@ -374,6 +374,9 @@ function phaseForce(week: number, day: number, ctx: PlanContext): Session[] {
 export const GENEVA_START = "2026-12-18";
 export const GENEVA_END = "2027-01-03";
 
+/** Séances non faites (fin d'examens puis voyage) : retirées du plan, rien à rattraper. */
+const SKIPPED: Session = { kind: "rest", key: "rest", title: "Non fait", lines: ["Séance non faite (fin d'examens, voyage). Rien à rattraper."] };
+
 function phaseGeneva(date: string, ctx: PlanContext): Session[] {
   const EVENING = "Le soir, à la maison (ou au terrain juste après la course).";
   const COLD = "Par temps froid (< 5 °C) : 5 min d'échauffement en plus, pas de sprint sur terrain gelé (fais-les en côte sur du bitume sec).";
@@ -391,21 +394,22 @@ function phaseGeneva(date: string, ctx: PlanContext): Session[] {
   const withLines = (s: Session, ...lines: string[]): Session => ({ ...s, lines: [...s.lines, ...lines] });
   const plan: Record<string, Session[]> = {
     "2026-12-18": [{ kind: "rest", key: "rest", title: "Vol Montréal → Genève", lines: ["Bois beaucoup, marche dans l'avion toutes les 2 h. Cale-toi sur l'heure de Genève (+6 h) dès l'embarquement."] }],
-    "2026-12-19": [z2(50, ctx, ["Dehors, à la lumière du jour : ça recale ton horloge.", "6 accélérations progressives de 20 s à la fin."]), pdc("pdcHaut")],
-    "2026-12-20": [longRun(60, ctx)],
-    "2026-12-21": [terrain(5, 50), pdc("pdcBas")],
-    "2026-12-22": [helgerud(5, ctx), pdc("pdcHaut")],
-    "2026-12-23": [z2(45, ctx, ["4 accélérations progressives de 20 s à la fin."], "Footing Z2 · 45 min")],
-    "2026-12-24": [withLines(test3015(), "Premier test : il sert de point de départ et règle tous tes intermittents. 48 h après le 4×4, donc footing vraiment facile la veille.", EASY_END(25), "Terrain gelé ou glissant : reporte au 26 déc. et fais la sortie longue le 24."), pdc("pdcBas", true)],
+    "2026-12-19": [SKIPPED],
+    "2026-12-20": [SKIPPED],
+    // Reprise après 5 jours sans entraînement (fin d'examens, voyage, décalage) : une semaine d'endurance fondamentale.
+    "2026-12-21": [z2(45, ctx, ["Reprise : très facile, même sous la Z2 si le décalage pèse. Fait : 48 min à 115 bpm."], "Reprise · footing facile")],
+    "2026-12-22": [z2(50, ctx, ["Dehors, à la lumière du jour : ça finit de recaler ton horloge."]), pdc("pdcBas", true)],
+    "2026-12-23": [z2(50, ctx, ["6 lignes droites de 20 s à la fin, rapides mais relâchées : elles gardent les jambes vives sans fatiguer."])],
+    "2026-12-24": [z2(60, ctx), pdc("pdcHaut", true)],
     "2026-12-25": [{ ...REST, lines: ["Noël : repos complet."] }],
-    "2026-12-26": [longRun(75, ctx), pdc("pdcHaut")],
-    "2026-12-27": [z2(60, ctx, [prevention()])],
-    "2026-12-28": [terrain(6, 60, ["2 × 30 m en navette 15 + 15 m à fond pour finir, 3 min de récup."]), pdc("pdcBas")],
-    "2026-12-29": [withLines(helgerud(6, ctx), HEAT), pdc("pdcHaut")],
-    "2026-12-30": [z2(65, ctx, [prevention(), HEAT])],
-    "2026-12-31": [withLines(intermittent(3, 8, ctx, "15/15", 1), HEAT), pdc("pdcBas")],
+    "2026-12-26": [longRun(75, ctx)],
+    "2026-12-27": [z2(45, ctx, [prevention()]), pdc("pdcBas", true)],
+    "2026-12-28": [z2(45, ctx, ["Veille du test : vraiment facile, 4 lignes droites de 20 s à la fin."]), pdc("pdcHaut")],
+    "2026-12-29": [withLines(test3015(), "Premier test, décalé du 24 déc. : il sert de point de départ et règle tous tes intermittents. Fais-le reposé, après une semaine facile.", EASY_END(20), "Terrain gelé ou glissant : reporte au 30 déc. et fais le footing du 30 aujourd'hui."), pdc("pdcBas", true)],
+    "2026-12-30": [terrain(5, 40), z2(30, ctx, ["Juste après les sprints, au terrain ou autour.", HEAT])],
+    "2026-12-31": [withLines(intermittent(3, 8, ctx, "15/15"), HEAT), pdc("pdcHaut")],
     "2027-01-01": [{ ...REST, lines: ["Repos complet."] }],
-    "2027-01-02": [withLines(longRun(80, ctx), HEAT), pdc("pdcHaut", true)],
+    "2027-01-02": [withLines(longRun(80, ctx), HEAT), pdc("pdcBas", true)],
     "2027-01-03": [z2(30, ctx, ["Veille du vol : très facile, 4 lignes droites à la fin.", HEAT], "Footing léger · 30 min")],
   };
   return plan[date] ?? [REST];
@@ -568,7 +572,7 @@ function phaseSaison(day: number, ctx: PlanContext): Session[] {
  * aérobie jusqu'à ~12 h/sem sans ajouter de foulées aux tendons. Minutes du lundi au dimanche.
  */
 function crossMinutes(date: string): number {
-  const geneva: Record<string, number> = { "2026-12-21": 30, "2026-12-27": 30, "2026-12-28": 30, "2026-12-30": 45 };
+  const geneva: Record<string, number> = {};
   if (date <= GENEVA_END) return geneva[date] ?? 0;
   if (date === "2027-05-08" || date === "2027-05-09") return 0;
   const phase = phaseFor(date);
@@ -607,6 +611,7 @@ export function sessionsFor(date: string, ctx: PlanContext): Session[] {
 }
 
 function mainSessions(date: string, ctx: PlanContext): Session[] {
+  if (date === "2026-12-16" || date === "2026-12-17") return [SKIPPED];
   const phase = phaseFor(date);
   const week = Math.floor(daysBetween(mondayOf(phase.start), mondayOf(date)) / 7);
   const day = weekday(date);
