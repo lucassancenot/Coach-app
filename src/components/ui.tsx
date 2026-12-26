@@ -33,6 +33,18 @@ const KIND_COLOR: Record<string, string> = {
   recovery: "var(--muted)",
 };
 
+/** « Objectif : … » → étiquette en gras, pour lire la séance d'un coup d'œil. */
+function SessionLine({ text }: { text: string }) {
+  const m = text.match(/^([^:.,()]{3,24}) : (.+)$/);
+  if (!m) return <li>{text}</li>;
+  return (
+    <li>
+      <span className="font-semibold text-text">{m[1]} : </span>
+      {m[2]}
+    </li>
+  );
+}
+
 export function SessionCard({ s, done }: { s: Session; done?: boolean }) {
   return (
     <div className="card relative overflow-hidden">
@@ -50,9 +62,9 @@ export function SessionCard({ s, done }: { s: Session; done?: boolean }) {
           FC {s.hr[0]}–{s.hr[1]} bpm
         </p>
       )}
-      <ul className="mt-2 space-y-1 text-sm text-text-2">
+      <ul className="mt-2 space-y-1.5 text-sm text-text-2">
         {s.lines.map((l, i) => (
-          <li key={i}>• {l}</li>
+          <SessionLine key={i} text={l} />
         ))}
       </ul>
     </div>
