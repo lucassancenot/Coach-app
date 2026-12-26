@@ -52,6 +52,9 @@ export interface Phase {
 /** Règle d'ajustement du jour, commune à toutes les phases. Seuils pratiques, pas des seuils prouvés. */
 const READY =
   "Feu orange (2 signes parmi : FC de repos +7 bpm, nuit < 6 h 30, jambes très lourdes à l'échauffement) : garde l'intensité, enlève un tiers de la séance. Feu rouge (douleur > 3/10, ou qui change ta foulée) : pas de course, vélo facile.";
+/** Palier de volume (Magness, Frandsen 2025) : la hausse passe par le footing facile, et se mérite. */
+const STEP_UP =
+  "Tu passes à la semaine suivante si tu n'as aucune douleur qui dure plus de 3 jours et si ta vitesse du lundi ne baisse pas. Sinon, refais la même semaine, ou mets le footing du vendredi sur le vélo.";
 const HARD_EASY = "3 grosses séances de course par semaine, séparées d'au moins 48 h quand il y a des sprints à fond. Les autres jours sont vraiment faciles.";
 
 export const PHASES: Phase[] = [
@@ -73,11 +76,11 @@ export const PHASES: Phase[] = [
     name: "Gros moteur (Singapour)",
     start: "2027-01-04",
     end: "2027-02-28",
-    goal: "Monter ton VO2max : 2 fractionnés par semaine (un long, un court) pendant 7 semaines, avec 290 à 350 min de course. Vitesse et force entretenues.",
+    goal: "Monter ton VO2max : 2 fractionnés par semaine (un long, un court) pendant 7 semaines, et la course qui passe de 5 h à 7 h 30 par semaine, uniquement grâce au footing facile. Salle : 2 séances.",
     rules: [
       HARD_EASY,
-      "Lundi vitesse + jambes, mardi 4 min, jeudi 15/15 + jambes. Mercredi et vendredi faciles, samedi long.",
-      "Progression : durée des fractionnés d'abord, distance ensuite. Une seule chose augmente à la fois.",
+      "Lundi vitesse + jambes, mardi haut + 4 min, jeudi 15/15. Mercredi et vendredi faciles, samedi long.",
+      STEP_UP,
       "Chaleur : cours à la FC, pas à l'allure. Fractionnés et vitesse avant 9 h ou après 19 h.",
       "Semaine du 8 février = décharge, avec le test 30-15 le 11.",
       READY,
@@ -88,7 +91,7 @@ export const PHASES: Phase[] = [
     name: "Répétition des efforts",
     start: "2027-03-01",
     end: "2027-05-09",
-    goal: "Ton point faible : répéter les sprints. 6 semaines à la dose de référence (jusqu'à 3 séries de 6 × 30 m, 2 fois par semaine), puis retour au VO2max pour ne rien perdre.",
+    goal: "Ton point faible : répéter les sprints. 6 semaines à la dose de référence (jusqu'à 3 séries de 6 × 30 m, 2 fois par semaine), puis retour au VO2max pour ne rien perdre. Environ 7 h de course par semaine.",
     rules: [
       HARD_EASY,
       "Lundi vitesse maximale, mercredi sprints répétés, samedi sprints répétés + intermittent. Dès le 12 avril, le mercredi redevient un fractionné de 4 min.",
@@ -350,7 +353,7 @@ function sprint(stage: 0 | 1 | 2 | 3, reps: number, cod = false, extra: string[]
 const EASY_END = (min: number) => `Retour au calme : ${min} min de footing très facile.`;
 
 /** Dose de référence des sprints répétés : 3 × (6 × 30 m), 2×/sem, 6 sem (méta-analyse Thurlow 2024). En faire plus n'apporte rien de clair. */
-function rsa(sets: number, ctx: PlanContext, easy = 25): Session {
+function rsa(sets: number, ctx: PlanContext, easy = 35): Session {
   const z = zones(ctx.hrMax);
   return {
     kind: "run",
@@ -519,19 +522,23 @@ function phaseBase(week: number, day: number, ctx: PlanContext): Session[] {
       return [gymS("hautA", "base", week, deload), { ...hiit, lines: [AFTER, ...hiit.lines] }];
     }
     case 2:
-      return [z2(at([60, 65, 70, 75, 40, 75, 75]), ctx, [prevention()])];
+      return [z2(at([60, 65, 75, 80, 50, 85, 90]), ctx, [prevention()])];
     case 3: {
-      if (deload) return [test3015(), gymS("basB", "base", week, true, ["Après le test : version allégée, saute la pliométrie."])];
+      if (deload) return [test3015()];
       const it = intermittent(at([2, 3, 3, 3, 0, 3, 3]), at([8, 7, 8, 8, 0, 8, 8]), ctx, week === 7 ? "10/20" : "15/15", at([0, 0, 1, 1, 0, 1, 2]));
+      const easy = at([0, 15, 20, 25, 0, 25, 30]);
       return [
-        { ...it, lines: ["Ordre du jour : bonds et hops de la séance Bas B dans l'échauffement, puis l'intermittent, puis la salle.", ...it.lines] },
-        gymS("basB", "base", week, false, ["Après l'intermittent : on regroupe les efforts durs le même jour pour que demain soit vraiment facile."]),
+        {
+          ...it,
+          durationMin: (it.durationMin ?? 0) + easy,
+          lines: [...it.lines, "Pliométrie : ~40 contacts dans l'échauffement (3 × 3 bonds horizontaux, 3 × 5 hops latéraux par jambe).", ...(easy ? [EASY_END(easy)] : [])],
+        },
       ];
     }
     case 4:
-      return [z2(at([40, 45, 50, 50, 30, 50, 50]), ctx, [STRIDES])];
+      return [z2(at([40, 50, 55, 60, 35, 70, 75]), ctx, [STRIDES])];
     case 5:
-      return [longRun(at([80, 85, 90, 90, 60, 90, 90]), ctx)];
+      return [longRun(at([80, 85, 90, 95, 65, 95, 100]), ctx)];
     default:
       return [REST];
   }
@@ -552,13 +559,13 @@ function intenseWeek(phase: "foot" | "dev" | "prepa", week: number, day: number,
     case 0:
       return [sprint(w.stage, w.sprints, true, [FIRST]), gymS("basA", phase, week, d)];
     case 1:
-      return [gymS("hautA", phase, week, d), z2(d ? 35 : 60, ctx, [AFTER])];
+      return [gymS("hautA", phase, week, d), z2(d ? 45 : 80, ctx, [AFTER])];
     case 2:
       return [w.wed];
     case 3:
-      return [d ? z2(50, ctx) : longRun(90, ctx)];
+      return [d ? z2(60, ctx) : longRun(105, ctx)];
     case 4:
-      return [z2(d ? 30 : 45, ctx, [prevention()])];
+      return [z2(d ? 40 : 75, ctx, [prevention()])];
     case 5:
       return [w.sat];
     default:
@@ -651,23 +658,13 @@ function phaseSaison(day: number, ctx: PlanContext): Session[] {
 }
 
 /**
- * Endurance sans impact, regroupée en 2 vraies séances par semaine les jours faciles. Au-delà du volume nécessaire,
- * en ajouter ne fait pas progresser davantage (Cove 2025) : on ne la colle plus aux grosses séances.
+ * Endurance sans impact : une séance par semaine en janvier-février, le temps que les tendons s'habituent au volume
+ * de course. À partir de mars, la course la remplace ; le vélo reste la solution de repli en cas de douleur.
  */
 function crossMinutes(date: string): number {
-  if (date <= GENEVA_END) return 0;
-  const phase = phaseFor(date);
-  const week = Math.floor(daysBetween(mondayOf(phase.start), mondayOf(date)) / 7);
-  const day = weekday(date);
-  if (phase.id === "base") {
-    if (week === 0) return 0;
-    return (week === 5 ? [0, 0, 30, 0, 0, 0, 0] : [0, 0, 45, 0, 45, 0, 0])[day];
-  }
-  if (phase.id === "foot" || phase.id === "dev" || phase.id === "prepa") {
-    const deload = (phase.id === "foot" && (week === 3 || week === 7)) || (phase.id === "dev" && (week === 3 || week === 6));
-    return (deload ? [0, 30, 0, 0, 0, 0, 0] : [0, 45, 0, 0, 45, 0, 0])[day];
-  }
-  return 0;
+  if (date <= GENEVA_END || phaseFor(date).id !== "base" || weekday(date) !== 2) return 0;
+  const week = Math.floor(daysBetween(PHASES[1].start, mondayOf(date)) / 7);
+  return week === 0 ? 0 : week === 5 ? 30 : 45;
 }
 
 function cross(min: number, ctx: PlanContext): Session {

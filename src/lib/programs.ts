@@ -217,23 +217,8 @@ export function gymSession(id: GymId, phase: PhaseId, week: number, deload: bool
     }
   }
 
-  // Phases suivantes : 3 séances (base), puis 2 (à partir de mars).
+  // Phases suivantes : 2 séances. Une séance de jambes lourde par semaine suffit à garder force et sprint (Rønnestad 2011).
   if (id === "basA" || id === "basB") {
-    if (phase === "base" && id === "basB") {
-      return {
-        title: "Bas B · Puissance",
-        focus: "Puissance et élasticité, entretien de la force unilatérale.",
-        items: [
-          plyo("Bonds horizontaux", 3, Math.max(3, Math.round(half / 3)), `~${contacts} contacts au total avec les hops.`),
-          plyo("Hops latéraux", 3, Math.max(4, Math.round(half / 3)), "Par jambe, contacts courts."),
-          main("Hip thrust", w),
-          acc("Fentes bulgares", deload ? 2 : 3, 6, 2, "Par jambe."),
-          acc("Curl ischio iso 4 s", 2, 6, 2),
-          copenhague(phase, week, deload),
-          acc("Mollets assis", 2, 12, 2),
-        ],
-      };
-    }
     return {
       title: phase === "base" ? "Bas A · Force" : "Bas · Force-puissance",
       focus:
@@ -244,7 +229,7 @@ export function gymSession(id: GymId, phase: PhaseId, week: number, deload: bool
         plyo("Box jump", 3, 3, phase === "base" ? "Potentialisation, 60 s de récup." : "En contraste : 1 série de box jump juste après chaque série de hack squat."),
         main("Hack squat", w),
         phase === "base" ? acc("RDL", deload ? 2 : 3, 5, 2) : main("Hip thrust", w),
-        ...(phase === "base" ? [] : [acc("Fentes bulgares", 2, 6, 2, "Par jambe.")]),
+        acc("Fentes bulgares", 2, 6, 2, "Par jambe."),
         hamstringEcc(phase, week, deload),
         copenhague(phase, week, deload),
         acc("Mollets", 2, 10, 2),
